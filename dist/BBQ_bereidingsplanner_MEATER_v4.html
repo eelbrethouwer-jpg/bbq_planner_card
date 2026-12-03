@@ -507,6 +507,7 @@ body{overscroll-behavior-y:contain}
  <p class="library-status" id="library-sync-status" role="status" aria-live="polite">Lokale opslag · Home Assistant synchronisatie wordt gecontroleerd</p>
  <p class="library-status" id="review-sync-status" role="status" aria-live="polite">Bereidingshistorie · lokale opslag</p>
  <p class="library-status" id="library-feedback" role="status"></p>
+ <div class="library-search" id="library-search-wrap" hidden><label class="sr-only" for="library-search">Zoek in je eigen recepten</label><input id="library-search" type="search" class="preset-search" style="max-width:none;width:100%" placeholder="Zoek in je eigen recepten…" aria-label="Zoek in je eigen recepten op naam, categorie of methode" autocomplete="off"><p class="library-status" id="library-search-status" role="status" aria-live="polite"></p></div>
  <div id="library-items" class="library-list"></div>
 </details>
 <div class="dish-grid" id="dishes"></div>
@@ -1281,7 +1282,13 @@ function receiveLibrarySnapshot(remote){
 function renderLibrary(){
  $('library-count').textContent=String(localRecipes.length);
  const host=$('library-items');
- host.innerHTML=localRecipes.length?localRecipes.slice().sort((a,b)=>a.name.localeCompare(b.name,'nl')).map(r=>
+ /* v5.15.x: eigen zoekveld; filtert alleen de weergave, nooit de opgeslagen recepten. */
+ const normSearch=t=>String(t||'').toLocaleLowerCase('nl-NL').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ const searchBox=$('library-search'),needle=normSearch(searchBox?searchBox.value:'').trim();
+ const shown=needle?localRecipes.filter(r=>needle.split(/\s+/).every(w=>normSearch(r.name+' '+(CATEGORIES[r.category]||CATEGORIES[categoryGuess(r.name)])+' '+(METHODS[r.method]||'Indirect')).includes(w))):localRecipes;
+ const wrap=$('library-search-wrap');if(wrap)wrap.hidden=!localRecipes.length;
+ const sstat=$('library-search-status');if(sstat)sstat.textContent=needle&&localRecipes.length?(shown.length+' van '+localRecipes.length+' eigen recepten'):'';
+ host.innerHTML=localRecipes.length&&!shown.length?'<p class="hint">Geen eigen recept gevonden voor "'+escape(searchBox.value.trim())+'". Wis het zoekveld om alles te zien.</p>':shown.length?shown.slice().sort((a,b)=>a.name.localeCompare(b.name,'nl')).map(r=>
  '<article class="library-item" data-library-name="'+escape(r.name)+'">'+(validV45Photo(r.photo)?'<img class="v45-photo" alt="Eigen receptfoto" src="'+escape(r.photo)+'">':'')+'<h4>'+escape(r.name)+'</h4><div class="hint">'+escape(CATEGORIES[r.category]||CATEGORIES[categoryGuess(r.name)])+' · '+escape(METHODS[r.method]||'Indirect')+' · '+escape(r.grill)+'°C</div>'+
  '<div class="library-item-actions"><button class="btn small" type="button" data-library-action="use">＋ Plannen</button><button class="btn small" type="button" data-library-action="edit">✎ Bewerken</button><button class="btn small danger" type="button" data-library-action="delete">Verwijderen</button></div></article>'
  ).join(''):'<p class="hint">Nog geen eigen recepten. Maak er één met de receptgenerator, of importeer je bibliotheek. Ingebouwde voorbeeldrecepten zijn altijd beschikbaar.</p>';
@@ -1330,6 +1337,7 @@ async function importLibraryJson(event){
 }
 function initLibraryUi(){
  renderLibrary();
+ $('library-search').addEventListener('input',renderLibrary);
  $('library-export').addEventListener('click',exportLibraryJson);
  $('library-import').addEventListener('click',()=>{const e=$('library-file');e.value='';e.click();});
  $('library-file').addEventListener('change',importLibraryJson);

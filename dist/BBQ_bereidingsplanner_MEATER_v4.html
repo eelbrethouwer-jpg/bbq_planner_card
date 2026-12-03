@@ -1072,8 +1072,11 @@ const calc=()=>{
    if((p.time?p.timeAt:new Date(p.timeAt).setHours(24,0,0,0))<Date.now()&&p.timeAt>=Date.now()-14*86400000&&!prepDone[state.date+'|'+p.dishId+':prep:'+p.id])
     alerts.push({type:'notice',message:'<strong>Voorbereiding niet afgevinkt:</strong> '+escape(p.titleFull)+' stond gepland op '+escape(v46PrepWhen(p))+'. Controleer of deze stap nog veilig en haalbaar is.'});
   }
- for(const d of dishes){if(d.mode==='manual'&&d.offset!==0&&d.start!=null){alerts.push({type:d.offset>0?'urgent':'notice',message:`<strong>${escape(d.name)}</strong> is met de vaste starttijd <strong>${Math.abs(d.offset)} minuten ${d.offset>0?'te laat':'te vroeg'}</strong> klaar t.o.v. ${fmt(d.serveAt)}.`,meta:{kind:'manual-late',dishId:d.id,name:d.name,offset:d.offset,start:d.start,serveAt:d.serveAt}});}}
- for(const group of [large,small]){
+ /* Alleen gerechten die nog moeten starten of op de kamado liggen kunnen conflicteren of te laat zijn: bij 'rusten' en 'gereed' is de geplande starttijd verleden tijd. */
+ const stillOnPlan=d=>!['resting','done'].includes(d.phase);
+ for(const d of dishes){if(d.mode==='manual'&&d.offset!==0&&d.start!=null&&stillOnPlan(d)){alerts.push({type:d.offset>0?'urgent':'notice',message:`<strong>${escape(d.name)}</strong> is met de vaste starttijd <strong>${Math.abs(d.offset)} minuten ${d.offset>0?'te laat':'te vroeg'}</strong> klaar t.o.v. ${fmt(d.serveAt)}.`,meta:{kind:'manual-late',dishId:d.id,name:d.name,offset:d.offset,start:d.start,serveAt:d.serveAt}});}}
+ for(const fullGroup of [large,small]){
+  const group=fullGroup.filter(stillOnPlan);
   const segments=group.flatMap(d=>phaseSegments(d).map(p=>({...p,dish:d}))),warned=new Set();
   for(let i=0;i<segments.length;i++)for(let j=i+1;j<segments.length;j++){
    const a=segments[i],b=segments[j];
@@ -1096,7 +1099,7 @@ const calc=()=>{
  }
  if(dishes.length>0&&dishes.every(d=>d.mode==='auto')){
   for(const group of [large,small]){
-   let maxConcurrent=0;const times=group.flatMap(d=>[{t:d.start,a:1},{t:d.cookEnd,a:-1}]).sort((a,b)=>a.t-b.t||a.a-b.a);let c=0;for(const e of times){c+=e.a;maxConcurrent=Math.max(maxConcurrent,c)}
+   let maxConcurrent=0;const times=group.filter(stillOnPlan).flatMap(d=>[{t:d.start,a:1},{t:d.cookEnd,a:-1}]).sort((a,b)=>a.t-b.t||a.a-b.a);let c=0;for(const e of times){c+=e.a;maxConcurrent=Math.max(maxConcurrent,c)}
    if(maxConcurrent>=3){alerts.push({type:'notice',message:`Op de <strong>${group===large?'grote':'kleine'} kamado</strong> liggen mogelijk ${maxConcurrent} gerechten tegelijk. Controleer of alles op het rooster past.`});}
   }
  }

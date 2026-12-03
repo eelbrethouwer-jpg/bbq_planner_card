@@ -2492,8 +2492,10 @@ function v45Score(ds,assigned){
  let score=0;
  for(let i=0;i<ds.length;i++){
   if(assigned[i]==='small'&&minutes(ds[i].cook)>240)score+=3;
+  /* v5.15.x: een gerecht dat rust of gereed is ligt niet meer op de kamado; zijn geplande segmenten zijn verleden tijd en tellen niet als conflict. */
+  if(['resting','done'].includes(ds[i].phase))continue;
   for(let j=i+1;j<ds.length;j++){
-   if(assigned[i]!==assigned[j])continue;
+   if(assigned[i]!==assigned[j]||['resting','done'].includes(ds[j].phase))continue;
    for(const a of phaseSegments(ds[i]))for(const b of phaseSegments(ds[j])){
     if(a.start>=b.end||b.start>=a.end)continue;
     score+=a.method==='ombouw'||b.method==='ombouw'?14:a.method!==b.method||a.grate!==b.grate?12:Math.abs(a.temp-b.temp)>25?12:1;

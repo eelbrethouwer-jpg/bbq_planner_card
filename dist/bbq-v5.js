@@ -106,8 +106,10 @@ window.initBBQV5=function(b){
       '<span class="v5-recipe-body"><span class="v5-origin">'+(origin==='own'?'Eigen':'Voorbeeld')+'</span><span class="v5-recipe-name">'+escape(name)+'</span><span class="v5-recipe-foot">'+(already?'✓ In menu'+(count>1?' ('+count+'×)':'')+' · tik om te verwijderen':'＋ Toevoegen · ±'+escape(r.cook||'?')+' min')+'</span></span></button>';
   }
   function recipeGrid(){
-    const needle=recipeSearch.trim().toLocaleLowerCase('nl-NL'),results=allRecipes().filter(r=>(recipeFilter==='all'||b.recipeOrigin(r.name)===recipeFilter)&&(r.name+' '+r.category).toLocaleLowerCase('nl-NL').includes(needle));
-    return results.length?results.map(recipeCard).join(''):'<div class="v5-empty">Geen recepten gevonden. Importeer een recept via je receptenbibliotheek.</div>';
+    // v5.15.x: zoeken is hoofdletter- en accentongevoelig ("maiskolven" vindt "Maïskolven") en alle woorden moeten passen ("zalm brioche").
+    const fold=t=>String(t||'').toLocaleLowerCase('nl-NL').normalize('NFD').replace(/[\u0300-\u036f]/g,''),words=fold(recipeSearch).split(/\s+/).filter(Boolean),
+      results=allRecipes().filter(r=>{const hay=fold(r.name+' '+r.category);return(recipeFilter==='all'||b.recipeOrigin(r.name)===recipeFilter)&&words.every(w=>hay.includes(w))});
+    return results.length?results.map(recipeCard).join(''):'<div class="v5-empty">'+(words.length?'Geen recepten gevonden voor "'+escape(recipeSearch.trim())+'". Wis het zoekveld om alles te zien.':'Geen recepten gevonden. Importeer een recept via je receptenbibliotheek.')+'</div>';
   }
   const recipeFor=name=>allRecipes().find(r=>String(r.name)===name)||null;
   function menuLines(removeOnly=false){

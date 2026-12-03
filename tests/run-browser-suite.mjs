@@ -40,6 +40,7 @@ const SUITE = [
   'tests/v5153-keuze-zoeken.mjs',
   'tests/v5154-boodschappen.mjs',
   'tests/v5155-score-afgerond.mjs',
+  'tests/v5156-live-wachtend-gerecht.mjs',
 ];
 const DEFAULT_TIMEOUT_S = 360; // langste test duurt ~2-3 min op een CI-runner; ruim 2x marge
 const TIMEOUT_S = {};

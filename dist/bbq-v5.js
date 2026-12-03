@@ -399,6 +399,9 @@ window.initBBQV5=function(b){
       if(est.source==='curve'&&est.stale){label='Laatste schatting '+clock(when);sub+=' · verouderd: meting '+est.ageMin+' min oud'}
     }else{
       when=Number.isFinite(plan.end)?plan.end:null;
+      // v5.15.x: a dish that has not started cannot start in the past. Same rule as the timeline (dishTimes): shift by the time that has passed since its planned start.
+      const lateBy=(!d.phase||d.phase==='waiting')&&Number.isFinite(plan.start)&&when!=null?Date.now()-plan.start:0;
+      if(lateBy>5*MIN){when+=lateBy;source='als je nu begint';sub='gepland om '+clock(plan.start)+', nog niet gestart'}
       if(est&&est.reason&&hasProbe(d)&&(live||est.points>0))sub='schatting volgt: '+escape(est.reason.charAt(0).toLowerCase()+est.reason.slice(1));
     }
     // v5.10: a phase target from the recipe is also shown when there is no own curve yet (not for the old assumption: unchanged).

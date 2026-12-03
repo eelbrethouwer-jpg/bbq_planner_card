@@ -1,7 +1,7 @@
 # Nacontrole issue #35 — mobiel UX-herontwerp (3 december 2026)
 
 **Doel:** vaststellen welke punten van issue #35 inmiddels zijn opgelost, op basis van de actuele broncode en lokale tests. **Alleen documentatie**; geen productcode gewijzigd, niets gepubliceerd, geen workflows gestart.
-**Gelezen/getest op:** `main` `2d03d36` (v5.15.0, gepubliceerd). Issue #35 staat nog **open** (laatste update 8 november). De uitwerking is gemerged via PR #36 (merge `7626424`→ release v5.2.0) en verder uitgebouwd in v5.3–v5.15. Ontwerp en risico's: `docs/BBQ_MOBILE_UX_REDESIGN.md`.
+**Gelezen/getest op:** `main` `2d03d36` (v5.15.0, gepubliceerd). Issue #35 staat nog **open** (laatste update 8 november). De uitwerking is gemerged via PR #36 (merge `7c6bd8a`, release v5.2.0) en verder uitgebouwd in v5.3–v5.15. Ontwerp en risico's: `docs/BBQ_MOBILE_UX_REDESIGN.md`.
 
 ## 1. Punt voor punt
 | # | Punt uit het issue | Stand | Bewijs in de code | Lokale test |

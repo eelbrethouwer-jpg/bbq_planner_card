@@ -2459,7 +2459,8 @@ function v45ShopData(){
    const key=dishKey(r.name)+'|'+r.unit,old=map.get(key);
    if(old&&r.qty!==null&&old.qty!==null)old.qty+=r.qty*people/Math.max(1,Math.min(50,Number(d.v46BasePeople)||base));
    else if(!old)map.set(key,{...r,qty:r.qty===null?null:r.qty*people/Math.max(1,Math.min(50,Number(d.v46BasePeople)||base))});
-   else map.set(key+'|'+d.id,{...r,qty:r.qty===null?null:r.qty*people/base});
+   else if(r.qty!==null)map.set(key+'|'+d.id,{...r,qty:r.qty*people/Math.max(1,Math.min(50,Number(d.v46BasePeople)||base))});
+   /* v5.15.x: een regel zonder hoeveelheid ("zout", "peper") die al op de lijst staat komt niet nog eens op de lijst. */
   }
  }
  return {items:[...map.entries()].map(([id,r])=>({id,...r})).sort((a,b)=>a.name.localeCompare(b.name,'nl')),missing};

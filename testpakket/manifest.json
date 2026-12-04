@@ -1,0 +1,1499 @@
+{
+  "schema": "homehub-testpakket/1",
+  "package_id": "bbq-planner-testpakket-5.15.0-nacht1",
+  "app": "bbq-planner",
+  "repository": "eelbrethouwer-jpg/bbq_planner_card",
+  "branch": "nacht/testpakket-bbq",
+  "commit": "b3ec99f3b59fd46ca842b14cdac5388f62e8e072",
+  "version": "5.15.0+nacht-integratie",
+  "runtime": {
+    "node": ">=22",
+    "playwright": "globaal of lokaal (1.56.x of nieuwer) met Chromium; WebKit niet vereist",
+    "python": null
+  },
+  "os": [
+    "linux"
+  ],
+  "deps": {
+    "lockfiles": [],
+    "install": "npm install --no-save jsdom@26 ; Playwright resolveerbaar vanuit de repo (node_modules/playwright -> globale installatie, of npm install --no-save playwright@1.56.1) ; geen netwerk nodig tijdens de tests"
+  },
+  "network": "localhost",
+  "security_class": "laag",
+  "memory_mb_indicative": 1500,
+  "tests": [
+    {
+      "id": "afhankelijkheden",
+      "title": "Afhankelijkheden aanwezig (jsdom, playwright, Chromium)",
+      "kind": "static",
+      "command": [
+        "node",
+        "testpakket/lib/controleer-afhankelijkheden.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 60,
+      "expected": {
+        "min_passed": 1
+      }
+    },
+    {
+      "id": "best-smoke",
+      "title": "Bestaande test tests/smoke.mjs",
+      "kind": "integration",
+      "command": [
+        "node",
+        "tests/smoke.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "best-v5-smoke",
+      "title": "Bestaande test tests/v5-smoke.mjs",
+      "kind": "integration",
+      "command": [
+        "node",
+        "tests/v5-smoke.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "best-v501-smoke",
+      "title": "Bestaande test tests/v501-smoke.mjs",
+      "kind": "integration",
+      "command": [
+        "node",
+        "tests/v501-smoke.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "best-v510-smoke",
+      "title": "Bestaande test tests/v510-smoke.mjs",
+      "kind": "integration",
+      "command": [
+        "node",
+        "tests/v510-smoke.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "best-v520-nav-smoke",
+      "title": "Bestaande test tests/v520-nav-smoke.mjs",
+      "kind": "integration",
+      "command": [
+        "node",
+        "tests/v520-nav-smoke.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "best-v522-live-meater",
+      "title": "Bestaande test tests/v522-live-meater.mjs",
+      "kind": "integration",
+      "command": [
+        "node",
+        "tests/v522-live-meater.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "best-v523-schedule-no-redraw",
+      "title": "Bestaande test tests/v523-schedule-no-redraw.mjs",
+      "kind": "integration",
+      "command": [
+        "node",
+        "tests/v523-schedule-no-redraw.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "best-v530-live-card",
+      "title": "Bestaande test tests/v530-live-card.mjs",
+      "kind": "integration",
+      "command": [
+        "node",
+        "tests/v530-live-card.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "best-v540-eta-live",
+      "title": "Bestaande test tests/v540-eta-live.mjs",
+      "kind": "integration",
+      "command": [
+        "node",
+        "tests/v540-eta-live.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "best-v550-session-restore",
+      "title": "Bestaande test tests/v550-session-restore.mjs",
+      "kind": "integration",
+      "command": [
+        "node",
+        "tests/v550-session-restore.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "best-v560-notifications",
+      "title": "Bestaande test tests/v560-notifications.mjs",
+      "kind": "integration",
+      "command": [
+        "node",
+        "tests/v560-notifications.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "best-v520-data-upgrade",
+      "title": "Bestaande test tests/v520-data-upgrade.mjs",
+      "kind": "integration",
+      "command": [
+        "node",
+        "tests/v520-data-upgrade.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "best-v6-engine",
+      "title": "Bestaande test tests/v6-engine.mjs",
+      "kind": "unit",
+      "command": [
+        "node",
+        "tests/v6-engine.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "best-v6-shadow",
+      "title": "Bestaande test tests/v6-shadow.mjs",
+      "kind": "integration",
+      "command": [
+        "node",
+        "tests/v6-shadow.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "best-v6-optimizer",
+      "title": "Bestaande test tests/v6-optimizer.mjs",
+      "kind": "unit",
+      "command": [
+        "node",
+        "tests/v6-optimizer.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "best-v6-pr3",
+      "title": "Bestaande test tests/v6-pr3.mjs",
+      "kind": "integration",
+      "command": [
+        "node",
+        "tests/v6-pr3.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "best-v6-pr3-apply-proposal",
+      "title": "Bestaande test tests/v6-pr3-apply-proposal.mjs",
+      "kind": "integration",
+      "command": [
+        "node",
+        "tests/v6-pr3-apply-proposal.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "best-v6-pr3-storage",
+      "title": "Bestaande test tests/v6-pr3-storage.mjs",
+      "kind": "integration",
+      "command": [
+        "node",
+        "tests/v6-pr3-storage.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "best-v6-pr3-live-apply",
+      "title": "Bestaande test tests/v6-pr3-live-apply.mjs",
+      "kind": "integration",
+      "command": [
+        "node",
+        "tests/v6-pr3-live-apply.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "best-v6-pr3-proposal-draft",
+      "title": "Bestaande test tests/v6-pr3-proposal-draft.mjs",
+      "kind": "integration",
+      "command": [
+        "node",
+        "tests/v6-pr3-proposal-draft.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "best-v6-pr3-preboot",
+      "title": "Bestaande test tests/v6-pr3-preboot.mjs",
+      "kind": "integration",
+      "command": [
+        "node",
+        "tests/v6-pr3-preboot.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "best-v6-pr3-legacy-bridge",
+      "title": "Bestaande test tests/v6-pr3-legacy-bridge.mjs",
+      "kind": "integration",
+      "command": [
+        "node",
+        "tests/v6-pr3-legacy-bridge.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "best-eta-engine",
+      "title": "Bestaande test tests/eta-engine.mjs",
+      "kind": "unit",
+      "command": [
+        "node",
+        "tests/eta-engine.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "best-v570-planning",
+      "title": "Bestaande test tests/v570-planning.mjs",
+      "kind": "unit",
+      "command": [
+        "node",
+        "tests/v570-planning.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "best-v580-eta-no-probe",
+      "title": "Bestaande test tests/v580-eta-no-probe.mjs",
+      "kind": "unit",
+      "command": [
+        "node",
+        "tests/v580-eta-no-probe.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "best-pwa-smoke",
+      "title": "Bestaande test tests/pwa-smoke.mjs",
+      "kind": "integration",
+      "command": [
+        "node",
+        "tests/pwa-smoke.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "best-v5130-catalogus",
+      "title": "Bestaande test tests/v5130-catalogus.mjs",
+      "kind": "integration",
+      "command": [
+        "node",
+        "tests/v5130-catalogus.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "best-version-consistency",
+      "title": "Bestaande test tests/version-consistency.mjs",
+      "kind": "integration",
+      "command": [
+        "node",
+        "tests/version-consistency.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "best-v6-engine-tz-ny",
+      "title": "Bestaande test tests/v6-engine.mjs met TZ=America/New_York",
+      "kind": "unit",
+      "command": [
+        "node",
+        "tests/v6-engine.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "TZ": "America/New_York"
+      }
+    },
+    {
+      "id": "best-v6-engine-tz-kiritimati",
+      "title": "Bestaande test tests/v6-engine.mjs met TZ=Pacific/Kiritimati",
+      "kind": "unit",
+      "command": [
+        "node",
+        "tests/v6-engine.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "TZ": "Pacific/Kiritimati"
+      }
+    },
+    {
+      "id": "best-v6-optimizer-tz-ny",
+      "title": "Bestaande test tests/v6-optimizer.mjs met TZ=America/New_York",
+      "kind": "unit",
+      "command": [
+        "node",
+        "tests/v6-optimizer.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "TZ": "America/New_York"
+      }
+    },
+    {
+      "id": "best-v6-optimizer-tz-kiritimati",
+      "title": "Bestaande test tests/v6-optimizer.mjs met TZ=Pacific/Kiritimati",
+      "kind": "unit",
+      "command": [
+        "node",
+        "tests/v6-optimizer.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "TZ": "Pacific/Kiritimati"
+      }
+    },
+    {
+      "id": "best-eta-engine-tz-ny",
+      "title": "Bestaande test tests/eta-engine.mjs met TZ=America/New_York",
+      "kind": "unit",
+      "command": [
+        "node",
+        "tests/eta-engine.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "TZ": "America/New_York"
+      }
+    },
+    {
+      "id": "best-eta-engine-tz-kiritimati",
+      "title": "Bestaande test tests/eta-engine.mjs met TZ=Pacific/Kiritimati",
+      "kind": "unit",
+      "command": [
+        "node",
+        "tests/eta-engine.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "TZ": "Pacific/Kiritimati"
+      }
+    },
+    {
+      "id": "best-v570-planning-tz-ny",
+      "title": "Bestaande test tests/v570-planning.mjs met TZ=America/New_York",
+      "kind": "unit",
+      "command": [
+        "node",
+        "tests/v570-planning.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "TZ": "America/New_York"
+      }
+    },
+    {
+      "id": "best-v570-planning-tz-kiritimati",
+      "title": "Bestaande test tests/v570-planning.mjs met TZ=Pacific/Kiritimati",
+      "kind": "unit",
+      "command": [
+        "node",
+        "tests/v570-planning.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "TZ": "Pacific/Kiritimati"
+      }
+    },
+    {
+      "id": "best-v580-eta-no-probe-tz-ny",
+      "title": "Bestaande test tests/v580-eta-no-probe.mjs met TZ=America/New_York",
+      "kind": "unit",
+      "command": [
+        "node",
+        "tests/v580-eta-no-probe.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "TZ": "America/New_York"
+      }
+    },
+    {
+      "id": "best-v580-eta-no-probe-tz-kiritimati",
+      "title": "Bestaande test tests/v580-eta-no-probe.mjs met TZ=Pacific/Kiritimati",
+      "kind": "unit",
+      "command": [
+        "node",
+        "tests/v580-eta-no-probe.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 180,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "TZ": "Pacific/Kiritimati"
+      }
+    },
+    {
+      "id": "best-mobile-bounds",
+      "title": "Bestaande browsertest tests/mobile-bounds.mjs (alleen Chromium; WebKit NIET UITGEVOERD)",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/mobile-bounds.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 600,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "BBQ_ENGINES": "chromium",
+        "ENGINES": "chromium",
+        "NODE_OPTIONS": "--require ./testpakket/lib/zonder-webkit.cjs"
+      },
+      "requires": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "best-v6-pr3-browser",
+      "title": "Bestaande browsertest tests/v6-pr3-browser.mjs (alleen Chromium; WebKit NIET UITGEVOERD)",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/v6-pr3-browser.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 600,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "BBQ_ENGINES": "chromium",
+        "ENGINES": "chromium",
+        "NODE_OPTIONS": "--require ./testpakket/lib/zonder-webkit.cjs"
+      },
+      "requires": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "best-v6-pr3-lock-browser",
+      "title": "Bestaande browsertest tests/v6-pr3-lock-browser.mjs (alleen Chromium; WebKit NIET UITGEVOERD)",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/v6-pr3-lock-browser.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 600,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "BBQ_ENGINES": "chromium",
+        "ENGINES": "chromium",
+        "NODE_OPTIONS": "--require ./testpakket/lib/zonder-webkit.cjs"
+      },
+      "requires": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "best-v6-pr3-real-v5-browser",
+      "title": "Bestaande browsertest tests/v6-pr3-real-v5-browser.mjs (alleen Chromium; WebKit NIET UITGEVOERD)",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/v6-pr3-real-v5-browser.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 600,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "BBQ_ENGINES": "chromium",
+        "ENGINES": "chromium",
+        "NODE_OPTIONS": "--require ./testpakket/lib/zonder-webkit.cjs"
+      },
+      "requires": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "best-v520-mobile-ux",
+      "title": "Bestaande browsertest tests/v520-mobile-ux.mjs (alleen Chromium; WebKit NIET UITGEVOERD)",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/v520-mobile-ux.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 600,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "BBQ_ENGINES": "chromium",
+        "ENGINES": "chromium",
+        "NODE_OPTIONS": "--require ./testpakket/lib/zonder-webkit.cjs"
+      },
+      "requires": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "best-v550-live-timeline",
+      "title": "Bestaande browsertest tests/v550-live-timeline.mjs (alleen Chromium; WebKit NIET UITGEVOERD)",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/v550-live-timeline.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 600,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "BBQ_ENGINES": "chromium",
+        "ENGINES": "chromium",
+        "NODE_OPTIONS": "--require ./testpakket/lib/zonder-webkit.cjs"
+      },
+      "requires": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "best-v551-panel-fullscreen",
+      "title": "Bestaande browsertest tests/v551-panel-fullscreen.mjs (alleen Chromium; WebKit NIET UITGEVOERD)",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/v551-panel-fullscreen.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 600,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "BBQ_ENGINES": "chromium",
+        "ENGINES": "chromium",
+        "NODE_OPTIONS": "--require ./testpakket/lib/zonder-webkit.cjs"
+      },
+      "requires": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "best-v570-planning-ui",
+      "title": "Bestaande browsertest tests/v570-planning-ui.mjs (alleen Chromium; WebKit NIET UITGEVOERD)",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/v570-planning-ui.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 600,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "BBQ_ENGINES": "chromium",
+        "ENGINES": "chromium",
+        "NODE_OPTIONS": "--require ./testpakket/lib/zonder-webkit.cjs"
+      },
+      "requires": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "best-v580-no-probe-ui",
+      "title": "Bestaande browsertest tests/v580-no-probe-ui.mjs (alleen Chromium; WebKit NIET UITGEVOERD)",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/v580-no-probe-ui.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 600,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "BBQ_ENGINES": "chromium",
+        "ENGINES": "chromium",
+        "NODE_OPTIONS": "--require ./testpakket/lib/zonder-webkit.cjs"
+      },
+      "requires": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "best-v590-cleanup",
+      "title": "Bestaande browsertest tests/v590-cleanup.mjs (alleen Chromium; WebKit NIET UITGEVOERD)",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/v590-cleanup.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 600,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "BBQ_ENGINES": "chromium",
+        "ENGINES": "chromium",
+        "NODE_OPTIONS": "--require ./testpakket/lib/zonder-webkit.cjs"
+      },
+      "requires": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "best-v5100-fasedoelen",
+      "title": "Bestaande browsertest tests/v5100-fasedoelen.mjs (alleen Chromium; WebKit NIET UITGEVOERD)",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/v5100-fasedoelen.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 600,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "BBQ_ENGINES": "chromium",
+        "ENGINES": "chromium",
+        "NODE_OPTIONS": "--require ./testpakket/lib/zonder-webkit.cjs"
+      },
+      "requires": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "best-v5110-generator",
+      "title": "Bestaande browsertest tests/v5110-generator.mjs (alleen Chromium; WebKit NIET UITGEVOERD)",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/v5110-generator.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 600,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "BBQ_ENGINES": "chromium",
+        "ENGINES": "chromium",
+        "NODE_OPTIONS": "--require ./testpakket/lib/zonder-webkit.cjs"
+      },
+      "requires": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "best-v5120-geen-dialogen",
+      "title": "Bestaande browsertest tests/v5120-geen-dialogen.mjs (alleen Chromium; WebKit NIET UITGEVOERD)",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/v5120-geen-dialogen.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 600,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "BBQ_ENGINES": "chromium",
+        "ENGINES": "chromium",
+        "NODE_OPTIONS": "--require ./testpakket/lib/zonder-webkit.cjs"
+      },
+      "requires": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "best-v5121-paneel-in-beeld",
+      "title": "Bestaande browsertest tests/v5121-paneel-in-beeld.mjs (alleen Chromium; WebKit NIET UITGEVOERD)",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/v5121-paneel-in-beeld.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 600,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "BBQ_ENGINES": "chromium",
+        "ENGINES": "chromium",
+        "NODE_OPTIONS": "--require ./testpakket/lib/zonder-webkit.cjs"
+      },
+      "requires": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "best-v5131-planning-live",
+      "title": "Bestaande browsertest tests/v5131-planning-live.mjs (alleen Chromium; WebKit NIET UITGEVOERD)",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/v5131-planning-live.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 600,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "BBQ_ENGINES": "chromium",
+        "ENGINES": "chromium",
+        "NODE_OPTIONS": "--require ./testpakket/lib/zonder-webkit.cjs"
+      },
+      "requires": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "best-v5150-sessiehistorie",
+      "title": "Bestaande browsertest tests/v5150-sessiehistorie.mjs (alleen Chromium; WebKit NIET UITGEVOERD)",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/v5150-sessiehistorie.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 600,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "BBQ_ENGINES": "chromium",
+        "ENGINES": "chromium",
+        "NODE_OPTIONS": "--require ./testpakket/lib/zonder-webkit.cjs"
+      },
+      "requires": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "best-v5151-bibliotheek-zoeken",
+      "title": "Bestaande browsertest tests/v5151-bibliotheek-zoeken.mjs (alleen Chromium; WebKit NIET UITGEVOERD)",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/v5151-bibliotheek-zoeken.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 600,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "BBQ_ENGINES": "chromium",
+        "ENGINES": "chromium",
+        "NODE_OPTIONS": "--require ./testpakket/lib/zonder-webkit.cjs"
+      },
+      "requires": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "best-v5152-afgeronde-gerechten",
+      "title": "Bestaande browsertest tests/v5152-afgeronde-gerechten.mjs (alleen Chromium; WebKit NIET UITGEVOERD)",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/v5152-afgeronde-gerechten.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 600,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "BBQ_ENGINES": "chromium",
+        "ENGINES": "chromium",
+        "NODE_OPTIONS": "--require ./testpakket/lib/zonder-webkit.cjs"
+      },
+      "requires": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "best-v5153-keuze-zoeken",
+      "title": "Bestaande browsertest tests/v5153-keuze-zoeken.mjs (alleen Chromium; WebKit NIET UITGEVOERD)",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/v5153-keuze-zoeken.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 600,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "BBQ_ENGINES": "chromium",
+        "ENGINES": "chromium",
+        "NODE_OPTIONS": "--require ./testpakket/lib/zonder-webkit.cjs"
+      },
+      "requires": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "best-v5154-boodschappen",
+      "title": "Bestaande browsertest tests/v5154-boodschappen.mjs (alleen Chromium; WebKit NIET UITGEVOERD)",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/v5154-boodschappen.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 600,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "BBQ_ENGINES": "chromium",
+        "ENGINES": "chromium",
+        "NODE_OPTIONS": "--require ./testpakket/lib/zonder-webkit.cjs"
+      },
+      "requires": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "best-v5155-score-afgerond",
+      "title": "Bestaande browsertest tests/v5155-score-afgerond.mjs (alleen Chromium; WebKit NIET UITGEVOERD)",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/v5155-score-afgerond.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 600,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "BBQ_ENGINES": "chromium",
+        "ENGINES": "chromium",
+        "NODE_OPTIONS": "--require ./testpakket/lib/zonder-webkit.cjs"
+      },
+      "requires": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "best-v5156-live-wachtend-gerecht",
+      "title": "Bestaande browsertest tests/v5156-live-wachtend-gerecht.mjs (alleen Chromium; WebKit NIET UITGEVOERD)",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/v5156-live-wachtend-gerecht.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 600,
+      "expected": {
+        "min_passed": 0
+      },
+      "env": {
+        "BBQ_ENGINES": "chromium",
+        "ENGINES": "chromium",
+        "NODE_OPTIONS": "--require ./testpakket/lib/zonder-webkit.cjs"
+      },
+      "requires": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "tp-planning",
+      "title": "Planning met onafhankelijke orakels: serveertijd, kamado's, rust, middernacht, conflicten, voorbereiding",
+      "kind": "integration",
+      "command": [
+        "node",
+        "testpakket/tests/tp-planning.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 300,
+      "expected": {
+        "min_passed": 30
+      },
+      "requires": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "tp-import",
+      "title": "Receptenimport: tekst en website-fixtures, geldig en ongeldig",
+      "kind": "integration",
+      "command": [
+        "node",
+        "testpakket/tests/tp-import.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 300,
+      "expected": {
+        "min_passed": 25
+      },
+      "requires": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "tp-meater",
+      "title": "Gesimuleerde MEATER-temperaturen en wegvallende verbinding",
+      "kind": "integration",
+      "command": [
+        "node",
+        "testpakket/tests/tp-meater.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 300,
+      "expected": {
+        "min_passed": 13
+      },
+      "requires": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "tp-opslag",
+      "title": "Behoud bestaande gegevens, receptopslag/bibliotheek, boodschappenlijst",
+      "kind": "integration",
+      "command": [
+        "node",
+        "testpakket/tests/tp-opslag.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 300,
+      "expected": {
+        "min_passed": 38
+      },
+      "requires": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "tp-mobiel",
+      "title": "Mobiele navigatie, onderbalk, overlap, herladen op 4 formaten (screenshots)",
+      "kind": "browser",
+      "command": [
+        "node",
+        "testpakket/tests/tp-mobiel.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 300,
+      "expected": {
+        "min_passed": 60
+      },
+      "requires": [
+        "chromium"
+      ]
+    },
+    {
+      "id": "tp-e2e-sessie",
+      "title": "End-to-end: volledige fictieve BBQ-sessie op twee kamado's (selectie tot afronden)",
+      "kind": "e2e",
+      "command": [
+        "node",
+        "testpakket/tests/tp-e2e-sessie.mjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 300,
+      "expected": {
+        "min_passed": 36
+      },
+      "requires": [
+        "chromium"
+      ]
+    }
+  ],
+  "profiles": {
+    "smoke": {
+      "target_minutes": 5,
+      "tests": [
+        "afhankelijkheden",
+        "best-smoke",
+        "best-v5-smoke",
+        "best-pwa-smoke",
+        "best-version-consistency",
+        "best-v520-nav-smoke",
+        "best-v6-engine",
+        "best-eta-engine",
+        "tp-planning"
+      ]
+    },
+    "regression": {
+      "target_minutes": 25,
+      "tests": [
+        "afhankelijkheden",
+        "best-smoke",
+        "best-v5-smoke",
+        "best-v501-smoke",
+        "best-v510-smoke",
+        "best-v520-nav-smoke",
+        "best-v522-live-meater",
+        "best-v523-schedule-no-redraw",
+        "best-v530-live-card",
+        "best-v540-eta-live",
+        "best-v550-session-restore",
+        "best-v560-notifications",
+        "best-v520-data-upgrade",
+        "best-v6-engine",
+        "best-v6-shadow",
+        "best-v6-optimizer",
+        "best-v6-pr3",
+        "best-v6-pr3-apply-proposal",
+        "best-v6-pr3-storage",
+        "best-v6-pr3-live-apply",
+        "best-v6-pr3-proposal-draft",
+        "best-v6-pr3-preboot",
+        "best-v6-pr3-legacy-bridge",
+        "best-eta-engine",
+        "best-v570-planning",
+        "best-v580-eta-no-probe",
+        "best-pwa-smoke",
+        "best-v5130-catalogus",
+        "best-version-consistency",
+        "best-v6-engine-tz-ny",
+        "best-v6-engine-tz-kiritimati",
+        "best-v6-optimizer-tz-ny",
+        "best-v6-optimizer-tz-kiritimati",
+        "best-eta-engine-tz-ny",
+        "best-eta-engine-tz-kiritimati",
+        "best-v570-planning-tz-ny",
+        "best-v570-planning-tz-kiritimati",
+        "best-v580-eta-no-probe-tz-ny",
+        "best-v580-eta-no-probe-tz-kiritimati",
+        "tp-planning",
+        "tp-import",
+        "tp-meater",
+        "tp-opslag",
+        "tp-e2e-sessie",
+        "best-v5131-planning-live",
+        "best-v5151-bibliotheek-zoeken",
+        "best-v5152-afgeronde-gerechten",
+        "best-v5153-keuze-zoeken",
+        "best-v5154-boodschappen",
+        "best-v5155-score-afgerond",
+        "best-v5156-live-wachtend-gerecht"
+      ]
+    },
+    "full": {
+      "target_minutes": 60,
+      "tests": [
+        "afhankelijkheden",
+        "best-smoke",
+        "best-v5-smoke",
+        "best-v501-smoke",
+        "best-v510-smoke",
+        "best-v520-nav-smoke",
+        "best-v522-live-meater",
+        "best-v523-schedule-no-redraw",
+        "best-v530-live-card",
+        "best-v540-eta-live",
+        "best-v550-session-restore",
+        "best-v560-notifications",
+        "best-v520-data-upgrade",
+        "best-v6-engine",
+        "best-v6-shadow",
+        "best-v6-optimizer",
+        "best-v6-pr3",
+        "best-v6-pr3-apply-proposal",
+        "best-v6-pr3-storage",
+        "best-v6-pr3-live-apply",
+        "best-v6-pr3-proposal-draft",
+        "best-v6-pr3-preboot",
+        "best-v6-pr3-legacy-bridge",
+        "best-eta-engine",
+        "best-v570-planning",
+        "best-v580-eta-no-probe",
+        "best-pwa-smoke",
+        "best-v5130-catalogus",
+        "best-version-consistency",
+        "best-v6-engine-tz-ny",
+        "best-v6-engine-tz-kiritimati",
+        "best-v6-optimizer-tz-ny",
+        "best-v6-optimizer-tz-kiritimati",
+        "best-eta-engine-tz-ny",
+        "best-eta-engine-tz-kiritimati",
+        "best-v570-planning-tz-ny",
+        "best-v570-planning-tz-kiritimati",
+        "best-v580-eta-no-probe-tz-ny",
+        "best-v580-eta-no-probe-tz-kiritimati",
+        "best-mobile-bounds",
+        "best-v6-pr3-browser",
+        "best-v6-pr3-lock-browser",
+        "best-v6-pr3-real-v5-browser",
+        "best-v520-mobile-ux",
+        "best-v550-live-timeline",
+        "best-v551-panel-fullscreen",
+        "best-v570-planning-ui",
+        "best-v580-no-probe-ui",
+        "best-v590-cleanup",
+        "best-v5100-fasedoelen",
+        "best-v5110-generator",
+        "best-v5120-geen-dialogen",
+        "best-v5121-paneel-in-beeld",
+        "best-v5131-planning-live",
+        "best-v5150-sessiehistorie",
+        "best-v5151-bibliotheek-zoeken",
+        "best-v5152-afgeronde-gerechten",
+        "best-v5153-keuze-zoeken",
+        "best-v5154-boodschappen",
+        "best-v5155-score-afgerond",
+        "best-v5156-live-wachtend-gerecht",
+        "tp-planning",
+        "tp-import",
+        "tp-meater",
+        "tp-opslag",
+        "tp-mobiel",
+        "tp-e2e-sessie"
+      ]
+    }
+  },
+  "fixtures": [
+    "testpakket/fixtures/",
+    "tests/fixtures/"
+  ],
+  "expected_outputs": [
+    "testpakket/uitvoer/result-<profiel>.json",
+    "testpakket/uitvoer/junit-<profiel>.xml",
+    "testpakket/uitvoer/screenshots/"
+  ],
+  "manual_checks": [
+    {
+      "id": "iphone-safari",
+      "title": "Echte iPhone (Safari en standalone PWA)",
+      "steps": [
+        "Open de app op een echte iPhone; controleer statusbalk/safe areas, onderbalk, toetsenbord bij invoervelden",
+        "Doorloop selectie, planning, Live en afronden met een echte klok"
+      ],
+      "why": "Chromium-emulatie en WebKit-afwezigheid bewijzen niets over een echt toestel"
+    },
+    {
+      "id": "webkit",
+      "title": "WebKit-browsertests",
+      "steps": [
+        "Draai de bestaande browsertests zonder BBQ_ENGINES/ENGINES-beperking en zonder zonder-webkit.cjs op een omgeving met WebKit"
+      ],
+      "why": "lokaal NIET UITGEVOERD"
+    },
+    {
+      "id": "ha-meater",
+      "title": "Home Assistant-dashboardkaart met echte MEATER",
+      "steps": [
+        "Koppel de kaart aan een echte Home Assistant met MEATER Pro/Plus; controleer verse, verouderde en ontbrekende data",
+        "Controleer dat alleen verse echte sensordata LIVE heet"
+      ],
+      "why": "de tests gebruiken alleen gesimuleerde berichten van een testhost"
+    },
+    {
+      "id": "offline-pwa",
+      "title": "Offline gebruik van de geïnstalleerde PWA",
+      "steps": [
+        "Installeer de PWA, zet het toestel offline, open de app en doorloop een planning"
+      ],
+      "why": "service workers zijn in de browsertests geblokkeerd; alleen statische controles (pwa-smoke)"
+    }
+  ],
+  "limitations": [
+    "WebKit en echte iPhone NIET UITGEVOERD; bestaande browsertests lopen via testpakket/lib/zonder-webkit.cjs alleen het Chromium-deel en melden WEBKIT: NIET UITGEVOERD",
+    "De app kent twee kamado-plekken (Groot en Klein); 'twee grote kamado's' is niet als aparte apparaten te modelleren",
+    "Bestaande publicatie-guards (tests/v5-publication-guard*.mjs, release-workflow, v6-pr3-publish-guard) zijn niet opgenomen: ze horen bij de releasecontrole in CI en kunnen git/GitHub-context nodig hebben",
+    "Gesimuleerde klok (Playwright clock) en nagebootste HA-berichten; geen echte hardware",
+    "Meetwaarden voor geheugen alleen als /usr/bin/time aanwezig is",
+    "Pakket is developer-tested; NIET onafhankelijk getest"
+  ],
+  "files": {
+    "dist/BBQ_bereidingsplanner_MEATER_v4.html": "91688b0955460a064e024d7bece74766629bc65d049ac811c7b84030959e1959",
+    "dist/bbq-eta.js": "c9560b0ca080aa1393fe684c20a47b260b4f44a534b8221a72ef08c1161a0725",
+    "dist/bbq-v5.css": "d1784d5881a462ff8a142f59cf4c595e4c73c83d88d2d47b082c24ae6839a4b1",
+    "dist/bbq-v5.js": "36b36bb0d1e933ebbbc35ed9b0435e9825ebc653faedbdd62d8834ac9cc0a1e9",
+    "dist/bbq-v501.css": "039b8160b1c74a3aa7e3d3d7e016d4d2a70d7192e76bc7b4a9547d26335c8df1",
+    "dist/bbq-v501.js": "ec92606a38944f0f1488ed718797390fc6b46dc320af864fc10e0239a394acbc",
+    "dist/bbq-v502.css": "6edd3ff1e8a523b6dd7045d042f41adc9a85e44e5e6f1505bc21217b9004407a",
+    "dist/bbq-v510.css": "75302a0a0a29eb63d3d4887e5bf546528175f4c65e11ce09d279fccd9f254fa7",
+    "dist/bbq-v520.css": "f27933e54ecc2a3cb457c195542490d0c17eede6957b3db6c2a6480ac74aefae",
+    "dist/bbq_planner_card.js": "1019416cf433bc7ebc76637f8a10207748a3eb1c9c567102f8df1bd21e9f0293",
+    "engine/adapter.mjs": "eaccdec13ef42f53cfda28099d48c036b5c3046a6c70ae70053f33cd105ee94a",
+    "engine/check.mjs": "44adfe98449856bd467ef932262f14f7bf463babbb95816dc7923144e6bf739f",
+    "engine/eta.mjs": "fee43bbb28d2382b11630bbe2e35eb0396d9fa40656b029254d557cb72f86778",
+    "engine/optimizer.mjs": "7e525155fcb030a5d82443d5754d74c9c21b3e4758a29df47930113ca7d58f8e",
+    "engine/plan.mjs": "cba8cd58b30c5d3c7d34ee61a57647364c26424dee348a2d5b50de9af02f1e87",
+    "engine/time.mjs": "4529ad7ac6fe35b0c88d767d0e78e88e1b3b926a78ff6e63afbf4bad28e657d4",
+    "index.html": "bdb3caa347a2e85db31e001bcc40c3c33a0d58ee2c0501ee82331abef9d57bfe",
+    "manifest.webmanifest": "003385011f7113af7cd384ad6b88155d4db8ea51c6d5eba2805ecad7174aa6d5",
+    "sw.js": "2e32410d09f7479f93d28005f0908ce301c1020731f5e0f1a6f9c0af8683c02a",
+    "testpakket/README.md": "3520ae0e5ee37ca17e8086ee2ac5a361e545990b6bf0d32e97c3ed014517b876",
+    "testpakket/bouw-manifest.mjs": "f4596233f606d45be581974c38266a739c0920903b4104b3728507c3ae043096",
+    "testpakket/fixtures/ha-host.html": "07302db710c84be27bb2183a9eb5d4ba8e72f3d4cfe5c53fd02a478186847b6a",
+    "testpakket/fixtures/oude-gegevens.mjs": "5cad8aee2c83c6cc36f00efe6cd3c484474bf990097252610e010223df3ab946",
+    "testpakket/fixtures/recept-kip.txt": "46b9247c2d17dfb9156688413e20979451991c02f0a162b32e43e241ddb42bca",
+    "testpakket/fixtures/recept-ribeye.txt": "420f4a411ead9bbee4f10829e37d448b2b4ab5de1733b59127e240cc51cf802a",
+    "testpakket/fixtures/website-recept.html": "69db560f6a07e3cd3971ca42362d1f8a9756db6b337735359e94bcd7679f04f0",
+    "testpakket/fixtures/website-zonder-recept.html": "090b2de3cd7fd4442568138ce80be916fc069211553f8a57694a4157229d092a",
+    "testpakket/lib/controleer-afhankelijkheden.mjs": "5556100b576cd85a99cdac45f75afd83b974c1a02831c0e160dc4e591a2c55d1",
+    "testpakket/lib/fixtures.mjs": "4544cb7b968d49d33a9d3f29080ad3661eda732ce156e83e6b2e53062f62cc54",
+    "testpakket/lib/harness.mjs": "d977003c25a24941ac967d63f6d66753e3c156f22a0535d1e2b35e8add726a70",
+    "testpakket/lib/zonder-webkit.cjs": "1ee6d83262074a1a4b9bce58f386214ae65edc41495b3b3c76ebd3e07b065467",
+    "testpakket/run.mjs": "adf0ddff5c550133779a9645de1c63db707843a96228c2abb72702547dec347b",
+    "testpakket/tests/tp-e2e-sessie.mjs": "2249b6481d555c304bb8340a0b9d29baa843081e6c724a7fa2b2367963c063e1",
+    "testpakket/tests/tp-import.mjs": "e7bbcd89780e71d4a26df23ff3aefd3394cab3beb63763636ecac453f6b6d83e",
+    "testpakket/tests/tp-meater.mjs": "5b4080b7a28a780ac282b42ac6fecbb4d1c6caefec1fe59ded9359c51c3a2d90",
+    "testpakket/tests/tp-mobiel.mjs": "0d8d65d8a82abb495d7ee95e34de342d8acf6448fc3753c8dcf69e899cf49873",
+    "testpakket/tests/tp-opslag.mjs": "9f85a9130677b2285b4a3ef77c9f739f993ea4d7f8c5286609be3e20a9ec70df",
+    "testpakket/tests/tp-planning.mjs": "a60a27e2d2cfad23f90146a8ede49285a60b1254f432b584bbecc4f48f5ed431",
+    "tests/eta-engine.mjs": "8c5bd75de9d171e738aa9de288a5caa74b151a30a9a0ec2befc79f13feb112f7",
+    "tests/fixtures/v5100-bibliotheek.json": "eaf8d8ddb3c4ac2c8561e97555663f2a55969dc6438b53c1cd1ede495fdbe450",
+    "tests/fixtures/v570-session.json": "e1cf504467b235a47e6f263435f16d45d97b22c38f43519015ad7a5ef724b820",
+    "tests/mobile-bounds.mjs": "815671b214d943c372e9d7332d4abdfe05d098730863b3abce4d556351570c41",
+    "tests/pwa-smoke.mjs": "55bc60959b4a16c8b8b80f158bc3eab9e8b399902a806498692c6fef3d52cabc",
+    "tests/release-workflow.mjs": "bf9180ea4b2f852f585b5fa5d6d49b422290c41154c2a9002b546dc51efee9ea",
+    "tests/run-browser-suite.mjs": "5d3aa5b9156b4a73a7b032954659675e05f220cc220952a3a65b23462a17c0fa",
+    "tests/smoke.mjs": "7ee199e1fd5bd44c01f643500467122d017c65d702d2a1f09999be632a200c22",
+    "tests/v5-publication-guard-negative.mjs": "4242728ab8a80fc2d8cd4a16aec2a5d91876b06dab3c32155a05bde922ca5b8b",
+    "tests/v5-publication-guard.mjs": "330b1eca5ad28c45528dc89ff486bd53feb0d660fff7d3065561ad9a5ddfc880",
+    "tests/v5-smoke.mjs": "d6fa7755d70bc35a18785e1f0819572ddfbab740e526fd3806324a89aceb3f64",
+    "tests/v501-smoke.mjs": "2de7bae967aed58aef926b0b782374a90d323763d4778089676dc12b70f1475b",
+    "tests/v510-smoke.mjs": "e25f5f21fe564d2ffb5899fc6c6a13801e1053874717518b0320aee652ac9b5f",
+    "tests/v5100-fasedoelen.mjs": "3afc0abfa2b1451f87c59772d3a7d128f4e21605fe65f336928fc1697cc6aa5a",
+    "tests/v5110-generator.mjs": "28c4ff0cd4dd4112ff353b7e46c50ddf8b4164a0d767719b81b9a6a3948dc48d",
+    "tests/v5120-geen-dialogen.mjs": "c593ed511397b4abce6a76582634d0ba0a8cea2bd1f713d84bef093172af1ec8",
+    "tests/v5121-paneel-in-beeld.mjs": "db3e84269fbc628ad55d8fbdb19fe9e71c517f283a16966e9de9833d26aaff4a",
+    "tests/v5130-catalogus.mjs": "63a34ed0e41c5164735a445b44bb15780836c073a2f716b4aa976fa95ca69c7c",
+    "tests/v5131-planning-live.mjs": "553c6dee6fb223806a6b592b3b16bb249342a4f23f612fbc8b0af5891f3ef9bd",
+    "tests/v5150-sessiehistorie.mjs": "22ea76eba146fcc0280cae74fb1174bc88fddf1359dc5c74c3963b54e7e6f51b",
+    "tests/v5151-bibliotheek-zoeken.mjs": "b8f3ca178dd4b0118d508ddf5d25a38dd29282b7085430f451ef20f37202ec53",
+    "tests/v5152-afgeronde-gerechten.mjs": "297dc51e2b8546c298633c1b47c766c87faa91e9fb876662284820723c9b1d50",
+    "tests/v5153-keuze-zoeken.mjs": "4c844c11c6ad5de07c9c950b93c620b13d0337e2450b4dab095cdae6cd4fd968",
+    "tests/v5154-boodschappen.mjs": "5a40a79793acf16e0c6bf4c41cfc82dae532be13777f50b9190391183cf7c43e",
+    "tests/v5155-score-afgerond.mjs": "d2b254d08f451495912fddba94b9137b440b395b4d6a32690203527d4f74d6b5",
+    "tests/v5156-live-wachtend-gerecht.mjs": "ab3fde1b58295c7bef3bde9510bf9589c9c46249c81ff7ca6743b7481f21f8d7",
+    "tests/v520-data-upgrade.mjs": "9e2e91a119c6dad1085fe19c30f54f2dc2cc1722b36f2e2de253fde6780ebc6f",
+    "tests/v520-mobile-ux.mjs": "c0df6f6d827bd6aaac2b7b9bda108ba2e0b132e0573987f0043f6f9b0d88a9b2",
+    "tests/v520-nav-smoke.mjs": "96ed7945f44bdadcd3c8a18b1d11c0089368002b51cd4a86942066d7596aa0eb",
+    "tests/v522-live-meater.mjs": "4ce12e548cba035d7fbb053e73f4989dffcc3e1b3d0c2ff063b9177790ad6b9c",
+    "tests/v523-schedule-no-redraw.mjs": "d78d9959437fa611a31e2a09232d610d165ff13373823c45eba8616766c0face",
+    "tests/v530-live-card.mjs": "4f263641bb675fd3a2dc539bcf809237aa95abc5584c5199b840b7ef38aab6a6",
+    "tests/v540-eta-live.mjs": "5cd8f501c3c50fefb6d3f3f0e0df263932bb55a850a0975d34557cd061ef186e",
+    "tests/v550-live-timeline.mjs": "41a8db8821359174fb83771694102b91a6546e0e2f805febcc231c8121705b97",
+    "tests/v550-session-restore.mjs": "1e159b442179f5625ae4770f1924a961cd903c6719e94fdb36d8d3b0cac361ef",
+    "tests/v551-panel-fullscreen.mjs": "6c63cf0cff236eabec7148e906bd1b24ffe52de6697a53afd1ecde940fda0277",
+    "tests/v560-notifications.mjs": "98f9eafda5d25ecd754bc5305d1c13907933ac43235ff5fd04916cb42cf35e53",
+    "tests/v570-planning-ui.mjs": "6a81e261e8407d12c3f49f8f33fde71cdd2c5794747a94904064e77b28793f33",
+    "tests/v570-planning.mjs": "0ea0c8bdf4e38e0bc98367aab099c249a3b1de0a48bba9e3df2ef75ada0302f4",
+    "tests/v580-eta-no-probe.mjs": "a18a083ef1f7b54ac38100afe70c4e1c666ebb57a74c92ed7d3b563d200008bb",
+    "tests/v580-no-probe-ui.mjs": "246dae1c98c51daebae1b33067f03542130c9b2446ad875835800efddfab7e99",
+    "tests/v590-cleanup.mjs": "cca3dfa1df103d427b4f8e07b2aa32e6e1854881c162acbcb4abcc93ced132cf",
+    "tests/v6-engine.mjs": "320c42c04ec90c35270afe8ec0e162e7de264caffd0cf164f1df08fdb2ffb45a",
+    "tests/v6-optimizer.mjs": "bca2026ad42658403cd7295825ab91a5fe394e1933853f8916aab90febbf00d1",
+    "tests/v6-pr3-apply-proposal.mjs": "d8f3cabf03aaecefb4e73f301d671a4730033baee8748624515d32a5c462cc80",
+    "tests/v6-pr3-browser.mjs": "4294fa920102b64e17f6c091e3be0e308a0e3de699c9c38451cb8dc2bd80fafb",
+    "tests/v6-pr3-legacy-bridge.mjs": "72f38c6d9999c43a962f1a28c850417a514b8be51eb1ff1283f6d3ff82d62ce2",
+    "tests/v6-pr3-live-apply.mjs": "fca327eaa9cbe8662af1057f45aee27db25ddc8c9c266cc972ae0adcba0a1a35",
+    "tests/v6-pr3-lock-browser.mjs": "0a2480f9beb0872f79d587e5c357c24fec25ec1b971234d61e4e76434d8c55b8",
+    "tests/v6-pr3-preboot.mjs": "e5a0654802085b62b4965b4544351cc8559ec794db40882c3da1bb6a1d6ccede",
+    "tests/v6-pr3-proposal-draft.mjs": "2ec583a53419fde67453547ee911c6fdfb998d2b265c1f125e1b4e58ff7c4c14",
+    "tests/v6-pr3-publish-guard.mjs": "7b218678f6fa06463e2005972fe424faae6783941cfe5dd8dc3776f5dbbd59fa",
+    "tests/v6-pr3-real-v5-browser.mjs": "6816d9ee652d21e8809a4d0875cabef50b6e0cd1906d3e301510564bf50d10fd",
+    "tests/v6-pr3-storage.mjs": "73a6e544e03906b33524fab15acc12464500a15495de19d5f44847cfb3c28667",
+    "tests/v6-pr3.mjs": "e22f58fcfd275316bdbe26ce714ed80c972a3bf45e3fa571bf2db081be424b0b",
+    "tests/v6-shadow.mjs": "da510604d690d961774e85443f86dfb328a619ce17a0196ab0062e296a9589af",
+    "tests/version-consistency.mjs": "9e97d2fa0b13304b967639faa38375f7e5b09465c702cb6685223f0b9b89a45f",
+    "v6/apply-proposal.mjs": "1ba3da1583de0212ba02ded32d98aebfe61c14d0b4dc6efff5115a91356fb41c",
+    "v6/legacy-readonly-entry.mjs": "b7475cc22ed8c78648dfdddc0f26e196269eb4a26864bbd10c7784081b9ca064",
+    "v6/live-apply-adapter.mjs": "e0ca17e6d8073a8050abd0c1eeb2847d98b6f5f33be80dd7afc89ca2ebda84c0",
+    "v6/optimizer-client.mjs": "2ec1223d0bedab3f505953c0be2dae4f4743863a010df4c11e85fdd5757aaaab",
+    "v6/optimizer-worker.mjs": "6f15f1352dcc59bd82b492ea994e1b394c28a456de3f11143f1befaad9fc8a5d",
+    "v6/plan-lock.mjs": "64fb01d2f3f394a217b0c55b2f49639bd67f5b3e5fabe72f22af23ab971c4608",
+    "v6/preview-entry.mjs": "fee4a00394c3623b2d925ad704cb33737d9bc54fe2bc342dfa42f96900f4461a",
+    "v6/preview-errors.mjs": "13fe5682a6981200e99c3ab1d6ff203c43d0696613d1b13e012e1db8aa69490b",
+    "v6/preview-model.mjs": "3516314934ef22b515983cbfaf4bf47f92a537db8d8224e34eb96887c5447ab1",
+    "v6/preview-recovery.js": "dc931462c60575ff9399acd558bdf981d16abd65e872377c0b9039c3ad412cc2",
+    "v6/preview.html": "b5bf214e49c724cae16a1d90d836c966a05263e0b1234a768ec9925e618e19a4",
+    "v6/proposal-draft.mjs": "e4e5fc9f9ec78176b42378ec94828ea6f945425322b6fe25e020a36d7c51a071",
+    "v6/regisseur-view.mjs": "faa683efe7297d0f1a829d403aa4394b388b2a98eecd66a549a2814171fc5291",
+    "v6/regisseur.css": "69fdf4337b3a8ea8063c9d76738ec57410701922f9be5953371fbf4ea7f5f05b",
+    "v6/sandbox.html": "700aae74531b94abb36d02b88c87691b53a134289637395de35232b896ebc24b",
+    "v6/sandbox.mjs": "5a0ed9e3f2adc697ed0d39fb170c2135b17d9a1a1f148790e48f2dedf3488d3a",
+    "v6/storage-journal.mjs": "b7b8fed7d06486c3f940319e36a12b6606e043968f98032cb4a409d2e6ac879e"
+  }
+}

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+ <testsuite name="bbq-planner-testpakket-5.15.0-nacht1:smoke" tests="9" failures="0" skipped="0" time="14.221">
+  <testcase classname="bbq-planner.static" name="afhankelijkheden" time="0.199"></testcase>
+  <testcase classname="bbq-planner.integration" name="best-smoke" time="5.043"></testcase>
+  <testcase classname="bbq-planner.integration" name="best-v5-smoke" time="1.561"></testcase>
+  <testcase classname="bbq-planner.integration" name="best-pwa-smoke" time="0.037"></testcase>
+  <testcase classname="bbq-planner.integration" name="best-version-consistency" time="0.045"></testcase>
+  <testcase classname="bbq-planner.integration" name="best-v520-nav-smoke" time="1.639"></testcase>
+  <testcase classname="bbq-planner.unit" name="best-v6-engine" time="0.123"></testcase>
+  <testcase classname="bbq-planner.unit" name="best-eta-engine" time="1.284"></testcase>
+  <testcase classname="bbq-planner.integration" name="tp-planning" time="4.278"></testcase>
+ </testsuite>
+</testsuites>

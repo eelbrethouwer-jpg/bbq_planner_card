@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+ <testsuite name="bbq-planner-testpakket-5.15.0-nacht1:regression" tests="51" failures="0" skipped="0" time="115.277">
+  <testcase classname="bbq-planner.static" name="afhankelijkheden" time="0.195"></testcase>
+  <testcase classname="bbq-planner.integration" name="best-smoke" time="5.082"></testcase>
+  <testcase classname="bbq-planner.integration" name="best-v5-smoke" time="1.983"></testcase>
+  <testcase classname="bbq-planner.integration" name="best-v501-smoke" time="0.952"></testcase>
+  <testcase classname="bbq-planner.integration" name="best-v510-smoke" time="2.215"></testcase>
+  <testcase classname="bbq-planner.integration" name="best-v520-nav-smoke" time="1.543"></testcase>
+  <testcase classname="bbq-planner.integration" name="best-v522-live-meater" time="0.918"></testcase>
+  <testcase classname="bbq-planner.integration" name="best-v523-schedule-no-redraw" time="0.997"></testcase>
+  <testcase classname="bbq-planner.integration" name="best-v530-live-card" time="2.000"></testcase>
+  <testcase classname="bbq-planner.integration" name="best-v540-eta-live" time="5.486"></testcase>
+  <testcase classname="bbq-planner.integration" name="best-v550-session-restore" time="2.918"></testcase>
+  <testcase classname="bbq-planner.integration" name="best-v560-notifications" time="9.123"></testcase>
+  <testcase classname="bbq-planner.integration" name="best-v520-data-upgrade" time="1.128"></testcase>
+  <testcase classname="bbq-planner.unit" name="best-v6-engine" time="0.088"></testcase>
+  <testcase classname="bbq-planner.integration" name="best-v6-shadow" time="3.030"></testcase>
+  <testcase classname="bbq-planner.unit" name="best-v6-optimizer" time="0.110"></testcase>
+  <testcase classname="bbq-planner.integration" name="best-v6-pr3" time="0.410"></testcase>
+  <testcase classname="bbq-planner.integration" name="best-v6-pr3-apply-proposal" time="0.075"></testcase>
+  <testcase classname="bbq-planner.integration" name="best-v6-pr3-storage" time="0.057"></testcase>
+  <testcase classname="bbq-planner.integration" name="best-v6-pr3-live-apply" time="0.071"></testcase>
+  <testcase classname="bbq-planner.integration" name="best-v6-pr3-proposal-draft" time="0.075"></testcase>
+  <testcase classname="bbq-planner.integration" name="best-v6-pr3-preboot" time="0.373"></testcase>
+  <testcase classname="bbq-planner.integration" name="best-v6-pr3-legacy-bridge" time="0.825"></testcase>
+  <testcase classname="bbq-planner.unit" name="best-eta-engine" time="1.259"></testcase>
+  <testcase classname="bbq-planner.unit" name="best-v570-planning" time="0.086"></testcase>
+  <testcase classname="bbq-planner.unit" name="best-v580-eta-no-probe" time="0.099"></testcase>
+  <testcase classname="bbq-planner.integration" name="best-pwa-smoke" time="0.050"></testcase>
+  <testcase classname="bbq-planner.integration" name="best-v5130-catalogus" time="0.041"></testcase>
+  <testcase classname="bbq-planner.integration" name="best-version-consistency" time="0.042"></testcase>
+  <testcase classname="bbq-planner.unit" name="best-v6-engine-tz-ny" time="0.112"></testcase>
+  <testcase classname="bbq-planner.unit" name="best-v6-engine-tz-kiritimati" time="0.126"></testcase>
+  <testcase classname="bbq-planner.unit" name="best-v6-optimizer-tz-ny" time="0.161"></testcase>
+  <testcase classname="bbq-planner.unit" name="best-v6-optimizer-tz-kiritimati" time="0.129"></testcase>
+  <testcase classname="bbq-planner.unit" name="best-eta-engine-tz-ny" time="1.297"></testcase>
+  <testcase classname="bbq-planner.unit" name="best-eta-engine-tz-kiritimati" time="1.226"></testcase>
+  <testcase classname="bbq-planner.unit" name="best-v570-planning-tz-ny" time="0.056"></testcase>
+  <testcase classname="bbq-planner.unit" name="best-v570-planning-tz-kiritimati" time="0.049"></testcase>
+  <testcase classname="bbq-planner.unit" name="best-v580-eta-no-probe-tz-ny" time="0.045"></testcase>
+  <testcase classname="bbq-planner.unit" name="best-v580-eta-no-probe-tz-kiritimati" time="0.054"></testcase>
+  <testcase classname="bbq-planner.integration" name="tp-planning" time="4.756"></testcase>
+  <testcase classname="bbq-planner.integration" name="tp-import" time="3.483"></testcase>
+  <testcase classname="bbq-planner.integration" name="tp-meater" time="5.277"></testcase>
+  <testcase classname="bbq-planner.integration" name="tp-opslag" time="8.925"></testcase>
+  <testcase classname="bbq-planner.e2e" name="tp-e2e-sessie" time="11.697"></testcase>
+  <testcase classname="bbq-planner.browser" name="best-v5131-planning-live" time="14.673"></testcase>
+  <testcase classname="bbq-planner.browser" name="best-v5151-bibliotheek-zoeken" time="3.167"></testcase>
+  <testcase classname="bbq-planner.browser" name="best-v5152-afgeronde-gerechten" time="5.112"></testcase>
+  <testcase classname="bbq-planner.browser" name="best-v5153-keuze-zoeken" time="1.951"></testcase>
+  <testcase classname="bbq-planner.browser" name="best-v5154-boodschappen" time="1.965"></testcase>
+  <testcase classname="bbq-planner.browser" name="best-v5155-score-afgerond" time="3.593"></testcase>
+  <testcase classname="bbq-planner.browser" name="best-v5156-live-wachtend-gerecht" time="6.150"></testcase>
+ </testsuite>
+</testsuites>

@@ -1,4 +1,4 @@
-/* v5.16.0 uitwisseling met de Familie Planner (Playwright, Chromium + WebKit; 390 px).
+/* v5.16.0 uitwisseling (sinds v5.17.0 ook plaats/categorie) met de Familie Planner (Playwright, Chromium + WebKit; 390 px).
    FIXTURES ONLY: de echte planner met een gezaaide planning en voorraadkast; geen netwerk naar de Familie Planner,
    geen Home Assistant, MEATER of echte iPhone.
    Toetst: een #fh-voorraad=-link toont een bevestiging in de pagina (geen window-dialoog), Annuleren laat de opslag
@@ -45,7 +45,7 @@ async function open(browser,hash=''){
   page.on('dialog',d=>{dialogs.push(d.message());d.dismiss();});
   page.on('request',r=>{const u=r.url();if(!u.startsWith(origin)&&!u.startsWith('data:')&&!u.startsWith('blob:'))foreign.push(u);});
   await context.route(u=>!String(u).startsWith(origin),r=>r.abort());
-  await page.goto(origin+'/dist/BBQ_bereidingsplanner_MEATER_v4.html?v=5.16.0'+hash,{waitUntil:'load'});
+  await page.goto(origin+'/dist/BBQ_bereidingsplanner_MEATER_v4.html?v=5.17.0'+hash,{waitUntil:'load'});
   await page.locator('#v5-root').waitFor();
   return {context,page,errors,dialogs,foreign};
 }
@@ -104,7 +104,7 @@ for(const [engineName,engine] of ENGINES){
       await s.context.close();
     }
   }finally{await browser.close();}
-  console.log('OK v5.16.0 Familie Planner-uitwisseling: '+engineName);
+  console.log('OK v5.17.0 Familie Planner-uitwisseling: '+engineName);
 }
 server.close();
 console.log('checks: '+checks);

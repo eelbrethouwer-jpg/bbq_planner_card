@@ -1,6 +1,6 @@
 # BBQ Planner v5.16.0 — voorraad en boodschappen uitwisselen met de Familie Planner
 
-**Status: draft-PR, niet gepubliceerd.** Deze versie bevat bewust geen goedkeuringsregel; mergen publiceert niets.
+**Status: gepubliceerd via release.yml.** Releaseakkoord van de eigenaar op 6 december 2026 (in de projectchat: "Ja, publiceer v5.16.0", 14:02).
 
 ## Wat verandert er?
 - **Voorraad overnemen uit de Familie Planner.** In de Familie Planner opent "🔥 Naar BBQ" (bij Voorraad) deze planner met de gezinsvoorraad in de link. De planner vraagt in de pagina "Voorraad overnemen uit de Familie Planner?" met een voorbeeld van de producten en hoeveel producten je huidige voorraadkast hier heeft. Pas na **Voorraad overnemen** wordt je voorraadkast vervangen; **Annuleren** laat alles zoals het was. Eenheden worden omgerekend (kg → g, l → ml, stuk/pak/blik/fles → stuks); dubbele producten worden samengevoegd. Daarna verdwijnt de link uit de adresbalk, zodat herladen niets opnieuw vraagt.
@@ -14,3 +14,5 @@ Geen nieuwe opslagsleutel en geen nieuw veld: de overgenomen voorraad gaat in he
 Niet getest op een echte iPhone, in de Home Assistant-app of met de echte Familie Planner. Getest met Playwright (Chromium) en een gezaaide opslag; WebKit draait in de CI. In de Home Assistant-kaart werkt de link niet (de kaart opent de planner in een eigen frame); gebruik daar kopiëren en plakken.
 
 Projectinformatie: [PROJECT_STATUS.md](https://github.com/eelbrethouwer-jpg/bbq_planner_card/blob/main/PROJECT_STATUS.md).
+
+Publicatie: goedgekeurd door de eigenaar op 2026-12-06

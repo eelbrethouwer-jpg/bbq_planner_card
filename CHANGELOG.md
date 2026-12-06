@@ -2,6 +2,12 @@
 
 > Actueel gepubliceerd: [v5.6.0](https://github.com/eelbrethouwer-jpg/bbq_planner_card/releases/tag/v5.6.0) (17 november 2026). Een open PR is nog geen gepubliceerde versie.
 
+## v5.16.0 — Voorraad en boodschappen uitwisselen met de Familie Planner (draft-PR, niet gepubliceerd)
+- Nieuw in de v4-pagina: `v516ImportFromHash` leest bij het laden `#fh-voorraad=<base64url-JSON>` (formaat `{v:1,kind:'pantry',items:[{name,quantity,unit}]}`), toont een bevestiging in de pagina (`v512Confirm`) en vervangt pas na bevestiging `state.v46Pantry`; de link wordt met `history.replaceState` uit de adresbalk gehaald. Eenheden: kg → g, l → ml, g/ml/el/tl blijven, overige → stuks; namen opgeschoond (geen HTML/stuurtekens, max. 100), samenvoegen per naam+eenheid, max. 120.
+- `⧉ Kopieer voorraad` (`v516PantryText`) en een uitleg bij `⧉ Kopieer lijst` voor plakken in de Familie Planner.
+- Geen nieuwe opslagsleutel of -regel, geen netwerkverzoek, geen nieuwe laad-/navigatiesink; `engine/`, `v6/` en HA-berichttypen ongewijzigd.
+- Tests: nieuw `tests/v5160-familie.mjs` (Playwright, Chromium + WebKit, 390 px; in `tests/run-browser-suite.mjs`).
+
 ## v5.15.0 — Sessie afronden bewaart de bereidingen in de historie (draft-PR, niet gepubliceerd)
 - Oorzaak (bevestigd): "Sessie afronden" (`dist/bbq-v5.js`, act `finish-confirm`) zette alleen `meta.active=false` en `stage='finished'`. "Vorige bereidingen" (`renderV46`) leest uitsluitend `savedReviews` (`kamado-reviews-v1`), en een review ontstond alleen via `saveReview` op de oude kookpagina. Daarnaast toonde de lijst alleen gerechten uit de huidige planning met een werkelijke duur.
 - Het afrondpaneel (in de pagina, geen dialoog) toont per gestart gerecht (fase cooking/resting/done) naam, werkelijke tijd op de BBQ en eindkern met bron, met "Bewaar in bereidingshistorie" standaard aan, een optionele score per gerecht (standaard "Geen score") en een optionele opmerking. Bevestigen schrijft per gerecht een item via dezelfde route als `saveReview` (`cleanReviewItem` → `savedReviews` → `store(REVIEWS_KEY)` → `queueReviewSync` → `renderAll`); nieuwe functies `v515FinishPreview` / `v515SaveSession` in de v4-pagina, via de bridge `getFinishPreview` / `saveFinishReviews` / `getHistoryCount`.

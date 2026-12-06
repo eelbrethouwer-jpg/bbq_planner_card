@@ -111,7 +111,8 @@ try{
     await s.page.locator(PANEL+' [data-v5-fin-save="'+await s.dishId('Kippenpoten')+'"]').uncheck();
     await s.click('finish-cancel');
     ok(await s.count(PANEL)===0&&await s.screen()==='live',engineName+': annuleren: paneel weg, nog op Live');
-    ok(await s.dump()===before,engineName+': annuleren: de hele opslag byte-gelijk (view.scroll uitgezonderd)');
+    {const after=await s.dump();let why='';if(after!==before){const a=JSON.parse(before),b=JSON.parse(after);why=' VERSCHIL in: '+[...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>a[k]!==b[k]).map(k=>k+' ('+String(a[k]).length+' -> '+String(b[k]).length+' tekens)').join(', ');}
+    ok(after===before,engineName+': annuleren: de hele opslag byte-gelijk (view.scroll uitgezonderd)'+why);}
     // Opnieuw openen: schoon concept (alles weer standaard).
     await s.click('finish');
     ok(await s.page.locator(PANEL+' [data-v5-fin-save]').evaluateAll(l=>l.every(e=>e.checked))&&await s.page.locator(PANEL+' [data-v5-fin-comment]').inputValue()==='',engineName+': heropend: standaard AAN en leeg concept');

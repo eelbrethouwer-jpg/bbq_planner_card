@@ -2,6 +2,9 @@
 
 Dit is het **enige actieve projectstatus- en overdrachtsdocument** voor de regisseur (Claude in de chat) en de bouwer (Claude Code). Historische feiten hieronder zijn gedateerd; controleer vóór iedere nieuwe opdracht de actuele GitHub-repository, releases, PR's, CI en broncode.
 
+## 6 december 2026 — draft-PR v5.16.0: uitwisseling met de Familie Planner
+- Branch `claude/project-thread-zds3n4` vanaf `main` @ `2d03d3632de6589aaf927d3110b1a78fa81aeff8` (merge PR #66, v5.15.0 gepubliceerd). Voorraad overnemen uit de Familie Planner via `#fh-voorraad=` (bevestiging in de pagina, vervangt `v46Pantry`), **⧉ Kopieer voorraad** en uitleg bij **⧉ Kopieer lijst** voor plakken in de Familie Planner. Geen nieuwe opslagsleutel, geen netwerkverzoek, geen nieuwe sink. Hoort bij Familie Planner PR #2. `RELEASE_v5.16.0.md` bevat bewust **geen** goedkeuringsregel. Nog geen review en geen releaseakkoord.
+
 ## Ontwikkelstatus (18 november 2026)
 - Repository: [eelbrethouwer-jpg/bbq_planner_card](https://github.com/eelbrethouwer-jpg/bbq_planner_card).
 - `main` staat op `ffca9921dd8df1fd3f57bf508f9556fb1f9f40f4` (merge PR #51: schatting zonder probe; app-code **v5.8.0**, gepubliceerd; bevat ook v5.7.0 uit PR #50). Release **v5.8.0**: tag `v5.8.0` → `ffca9921dd8df1fd3f57bf508f9556fb1f9f40f4`, gepubliceerd op 18 november 2026 om 10:19 UTC (tag, release en tijdstip door de bouwer gecontroleerd via de GitHub API; de verificatie door de regisseur staat nog open). Daarvoor: `1d4aa7a40494b102326dcad39c1c1deff5763097` (merge PR #50) en `1757dfc2dd8f834a825cae25e80ff96bb5dbc4b5` (merge PR #49, v5.6.0).

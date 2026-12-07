@@ -285,7 +285,10 @@ export function checkPublication({root = process.cwd(), base, policyFile = '.git
   for (const f of new Set([...Object.keys(headSinks), ...Object.keys(baseSinks)])) {
     for (const [kind] of SINKS) {
       const h = headSinks[f]?.[kind] || 0, b = baseSinks[f]?.[kind] || 0;
-      if (h !== b) add('LOADER_INVENTORY', f, `${kind}: ${b} → ${h} t.o.v. base; nieuwe of verwijderde laad-/navigatiesink vraagt een bewuste policywijziging`);
+      // v5.17: een bewust toegevoegde sink staat letterlijk in de policy (bestand, soort, exacte getrimde coderegel) en telt
+      // alleen als die regel in HEAD staat. Toegevoegd na een expliciet akkoord van de eigenaar (PR #69).
+      const declared = (policy.declaredSinks || []).filter(d => d.file === f && d.kind === kind && String(readAt(root, null, f) || '').split('\n').some(l => l.trim() === d.line)).length;
+      if (h !== b + declared) add('LOADER_INVENTORY', f, `${kind}: ${b} → ${h} t.o.v. base; nieuwe of verwijderde laad-/navigatiesink vraagt een bewuste policywijziging`);
     }
   }
 

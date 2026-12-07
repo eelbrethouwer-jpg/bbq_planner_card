@@ -2,6 +2,16 @@
 
 > Actueel gepubliceerd: [v5.6.0](https://github.com/eelbrethouwer-jpg/bbq_planner_card/releases/tag/v5.6.0) (17 november 2026). Een open PR is nog geen gepubliceerde versie.
 
+## v5.17.0 — Voorraad zoals in de Familie Planner, kruiden en ophalen
+- `v46PantryClean` geeft per product ook `loc` (bewaarplaats) en `cat` (categorie); terugval voor oude data: `voorraadkast` en `v517Guess(name)`. Opslag wordt bij laden niet herschreven.
+- `v46PantryRender`: bewaarplaats-chips met aantallen (`data-v517-loc`), groepen per categorie, −/＋ (`data-v517-step`; g/ml per 100, anders per 1; bij 0 weg) en ✕ (`data-v46-stock-remove`, zoals voorheen). Toevoegen met `v517-pantry-loc` en `v517-pantry-cat`; samenvoegen per naam + eenheid + plaats.
+- Nieuwe categorie "Kruiden & rubs" (`V517_CATS`, `V517_WORDS`).
+- `v516Decode` leest optioneel `location`, `category` en `origin` uit `#fh-voorraad=`; `origin` wordt na bevestigen bewaard als `v517FamilyUrl`.
+- `🔄 Ophalen uit Familie Planner` (`v517Sync`): navigeert naar `<v517FamilyUrl>/#/naar-bbq` (in een HA-iframe: nieuw venster). Hoort bij Familie Planner 0.5.2.
+- Geen nieuwe opslagsleutel; optionele velden `v46Pantry[].loc`, `v46Pantry[].cat`, `v517FamilyUrl`. `engine/`, `v6/` en HA-berichttypen ongewijzigd.
+- Publicatiebewaking: nieuw `declaredSinks` in `.github/publication-guard.json` (letterlijke coderegel) voor de ene navigatie van Ophalen; `tests/v5-publication-guard.mjs` telt die mee.
+- Tests: nieuw `tests/v5170-voorraad.mjs` (Playwright, Chromium + WebKit, 320 en 390 px; in `tests/run-browser-suite.mjs`).
+
 ## v5.16.0 — Voorraad en boodschappen uitwisselen met de Familie Planner (draft-PR, niet gepubliceerd)
 - Nieuw in de v4-pagina: `v516ImportFromHash` leest bij het laden `#fh-voorraad=<base64url-JSON>` (formaat `{v:1,kind:'pantry',items:[{name,quantity,unit}]}`), toont een bevestiging in de pagina (`v512Confirm`) en vervangt pas na bevestiging `state.v46Pantry`; de link wordt met `history.replaceState` uit de adresbalk gehaald. Eenheden: kg → g, l → ml, g/ml/el/tl blijven, overige → stuks; namen opgeschoond (geen HTML/stuurtekens, max. 100), samenvoegen per naam+eenheid, max. 120.
 - `⧉ Kopieer voorraad` (`v516PantryText`) en een uitleg bij `⧉ Kopieer lijst` voor plakken in de Familie Planner.

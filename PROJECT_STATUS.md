@@ -2,6 +2,9 @@
 
 Dit is het **enige actieve projectstatus- en overdrachtsdocument** voor de regisseur (Claude in de chat) en de bouwer (Claude Code). Historische feiten hieronder zijn gedateerd; controleer vóór iedere nieuwe opdracht de actuele GitHub-repository, releases, PR's, CI en broncode.
 
+## 6 december 2026 — draft-PR v5.17.0: voorraad zoals in de Familie Planner
+- Branch `claude/project-thread-eogulo` vanaf `main` @ `35cfcc0b7c40716360901dd8f48cb529e0fb2939` (merge PR #68; v5.16.0 gepubliceerd). Bewaarplaatsen, categorieën (nieuw: Kruiden & rubs), −/＋ per product en **🔄 Ophalen uit Familie Planner** (Familie Planner leidend; hoort bij de Familie Planner-PR voor `#/naar-bbq`). Geen nieuwe opslagsleutel; optionele velden `v46Pantry[].loc`, `v46Pantry[].cat` en `v517FamilyUrl`. Uitzondering voor de navigatie naar de Familie Planner in `.github/publication-guard.json` (`declaredSinks`) na akkoord van de eigenaar (7 december 2026). Releaseakkoord van de eigenaar; `RELEASE_v5.17.0.md` bevat de goedkeuringsregel, mergen publiceert. Geen review door de regisseur.
+
 ## 6 december 2026 — draft-PR v5.16.0: uitwisseling met de Familie Planner
 - Branch `claude/project-thread-zds3n4` vanaf `main` @ `2d03d3632de6589aaf927d3110b1a78fa81aeff8` (merge PR #66, v5.15.0 gepubliceerd). Voorraad overnemen uit de Familie Planner via `#fh-voorraad=` (bevestiging in de pagina, vervangt `v46Pantry`), **⧉ Kopieer voorraad** en uitleg bij **⧉ Kopieer lijst** voor plakken in de Familie Planner. Geen nieuwe opslagsleutel, geen netwerkverzoek, geen nieuwe sink. Hoort bij Familie Planner PR #2. `RELEASE_v5.16.0.md` bevat bewust **geen** goedkeuringsregel. Nog geen review en geen releaseakkoord.
 

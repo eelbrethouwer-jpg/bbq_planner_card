@@ -1,6 +1,6 @@
 # BBQ Planner v5.18.0 — dezelfde bereiding op al je apparaten
 
-**Status: draft-PR, nog geen review en geen releaseakkoord.** Dit bestand bevat bewust **geen** goedkeuringsregel: mergen publiceert niets.
+**Status: publicatie via release.yml na merge.** Releaseakkoord van de eigenaar in de projectchat ("Akkoord", 9 december 2026, 19:20), na de vraag of de regel erin mocht.
 
 ## Wat verandert er?
 - **Zelfde bereiding op twee (of meer) apparaten.** Open je de planner in de Home Assistant-app op bijvoorbeeld je telefoon en je iPad, dan zie je op beide dezelfde bereiding: gerechten, serveertijd en planning, voorbereidingen en afgevinkte taken, en de voortgang op Live (erop, rust, klaar, handmatige kern). Een wijziging op het ene apparaat staat binnen een paar seconden op het andere; je krijgt dan de melding "Bereiding bijgewerkt vanaf een ander apparaat".
@@ -20,3 +20,5 @@
 Niet getest in de echte Home Assistant-app, op een echte iPhone/iPad of met twee echte apparaten. Getest met Playwright (Chromium; WebKit in de CI) met twee losse browsercontexten die elk de echte kaart en planner laden, op een nagebootste HA-verbinding met één gedeelde opslag. Te controleren: twee apparaten met hetzelfde HA-account, een echte kooksessie waarin je op het ene apparaat "erop" tikt en op het andere meekijkt, en wat er gebeurt als de HA-app op de achtergrond staat en weer opent.
 
 Projectinformatie: [PROJECT_STATUS.md](https://github.com/eelbrethouwer-jpg/bbq_planner_card/blob/main/PROJECT_STATUS.md).
+
+Publicatie: goedgekeurd door de eigenaar op 2026-12-09

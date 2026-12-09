@@ -2,7 +2,7 @@
 
 > Actueel gepubliceerd: [v5.6.0](https://github.com/eelbrethouwer-jpg/bbq_planner_card/releases/tag/v5.6.0) (17 november 2026). Een open PR is nog geen gepubliceerde versie.
 
-## v5.18.0 — Dezelfde bereiding op meerdere apparaten (draft-PR, niet gepubliceerd)
+## v5.18.0 — Dezelfde bereiding op meerdere apparaten
 - Kaart (`dist/bbq_planner_card.js`): nieuw HA-document `bbq_planner_session_v1` via `frontend/get_user_data`, `set_user_data` en `subscribe_user_data` (zelfde route als kookboek en reviews). `cleanSession` valideert; een schrijfactie met een oudere `updatedAt` dan wat HA heeft wordt niet opgeslagen (de nieuwere versie gaat terug naar de iframe). Maximaal 600 kB.
 - Planner (`v518*` in de v4-pagina): na iedere `persist()` en iedere `saveMeta()` een volgorde-onafhankelijke inhoudsvergelijking; alleen bij een echte wijziging een nieuwe tijdstempel en (na 700 ms) een schrijfactie. Overname van een nieuwere versie vervangt de planning in place (behalve `v46Notify`, `v46NotifyService`, `v46AlertSent`), past de sessiestap toe via `b.v518Register` in `bbq-v5.js` en rendert opnieuw; tijdens typen pas na `focusout`. Eerste overname bewaart de eigen planning eenmalig (terugzetknop). Per apparaat uit te zetten.
 - Nieuwe lokale sleutel `bbq-v518-sync-v1` (alleen in de HA-kaart). Publicatiebewaking: nieuwe identificatoren, twee `declaredStorageLines` en twee `replacedStorageLines` (`persist`, `saveMeta`); `declaredSinks` van v5.17 leeggemaakt.

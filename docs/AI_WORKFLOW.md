@@ -1,6 +1,6 @@
 # AI-samenwerking — BBQ Planner
 
-Dit proces verbindt Claude als regisseur en reviewer (in de chat op claude.ai), Claude Code als bouwer, GitHub als bron van waarheid en de gebruiker als eigenaar. Sinds 17 november 2026 doet ChatGPT niet meer mee. Dit document geeft werkinstructies: het is **geen bewijs** dat een review al is uitgevoerd.
+Dit proces verbindt Claude als regisseur en reviewer (in de chat op claude.ai), Claude Code als bouwer, GitHub als bron van waarheid en de gebruiker als eigenaar. ChatGPT deed van 17 november tot 9 december 2026 niet mee; sinds 9 december 2026 is Codex/ChatGPT weer betrokken, uitsluitend als extra onafhankelijke reviewer (zie de gedeelde samenwerkingskern in [AGENTS.md](../AGENTS.md)). Dit document geeft werkinstructies: het is **geen bewijs** dat een review al is uitgevoerd.
 
 ## Bronnen: altijd live controleren
 1. Lees de actuele `main` en de SHA, de nieuwste gepubliceerde release/tag, open PR's, Actions-runs en de relevante bronbestanden.
@@ -12,6 +12,7 @@ Dit proces verbindt Claude als regisseur en reviewer (in de chat op claude.ai), 
 | Rol | Wie | Taken | Beslisrecht |
 | --- | --- | --- | --- |
 | Regie + onafhankelijke review | Claude in de chat (claude.ai) | Prioriteiten en scope bewaken, opdracht per PR schrijven, de echte PR-diff en CI reviewen, de review als PR-commentaar plaatsen | GO is advies, geen toestemming |
+| Extra onafhankelijke review | Codex / ChatGPT | Review op de exacte PR HEAD-SHA volgens [REVIEW_TEMPLATE.md](REVIEW_TEMPLATE.md), als PR-commentaar; bouwt niet | GO is advies, geen toestemming |
 | Bouwer | Claude Code | Branch vanaf een gecontroleerde `main`-SHA, code, tests, draft-PR, reviewpunten verwerken op dezelfde branch | Geen merge, tag of release |
 | GitHub Actions | CI | Syntax, PWA, HACS, DOM, mobiele browser- en versiechecks | Geen fysieke iPhone-, Home Assistant- of MEATER-test |
 | Eigenaar | De gebruiker | Kiest, accepteert, geeft expliciet akkoord voor merge én release | Eindbeslissing |

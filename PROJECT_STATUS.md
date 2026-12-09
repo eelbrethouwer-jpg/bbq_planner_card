@@ -2,6 +2,9 @@
 
 Dit is het **enige actieve projectstatus- en overdrachtsdocument** voor de regisseur (Claude in de chat) en de bouwer (Claude Code). Historische feiten hieronder zijn gedateerd; controleer vóór iedere nieuwe opdracht de actuele GitHub-repository, releases, PR's, CI en broncode.
 
+## 9 december 2026 — draft-PR v5.18.0: dezelfde bereiding op meerdere apparaten
+- Branch `claude/project-thread-4s4ic3` vanaf `main` @ `7d75aaebe906bbaf55a708ce644df4f40688d309` (merge PR #69, v5.17.0 gepubliceerd). Vraag van de eigenaar: dezelfde bereiding zien op twee apparaten. Synchronisatie via het HA-gebruikersdocument `bbq_planner_session_v1` (alleen in de HA-kaart, zelfde HA-account), laatste wijziging wint; meldingsinstellingen, scherm en scroll blijven per apparaat. Nieuwe lokale sleutel `bbq-v518-sync-v1` en vier berichttypen, gedeclareerd in `.github/publication-guard.json`. Releaseakkoord van de eigenaar op 9 december 2026 (19:20); `RELEASE_v5.18.0.md` bevat de goedkeuringsregel, mergen publiceert. Geen review door de regisseur. Niet getest op echte apparaten of in de echte HA-app.
+
 ## 9 december 2026 — draft-PR v5.17.1: stijging op de Live-kaart heet "Kern"
 - Branch `claude/project-thread-vw2xzx` vanaf `main` @ `7d75aaebe906bbaf55a708ce644df4f40688d309` (merge PR #69, v5.17.0). Melding van de eigenaar: de Live-kaart toonde "+1,1 °C/min" bij de omgeving terwijl die gelijk bleef. Oorzaak: het getal is de kernstijging, maar stond zonder label direct na "Omgeving". Nu `Kern +1,1 °C/min · Omgeving 121 °C`. Alleen tekst, geen opslagwijziging. Releaseakkoord van de eigenaar (9 december 2026, 19:21); `RELEASE_v5.17.1.md` bevat de goedkeuringsregel, mergen publiceert. Geen review door de regisseur.
 

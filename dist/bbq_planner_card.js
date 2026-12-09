@@ -1,9 +1,9 @@
-/* BBQ-bereidingsplanner v5.17.1 — HACS/Home Assistant live bridge.
+/* BBQ-bereidingsplanner v5.18.0 — HACS/Home Assistant live bridge.
    Alleen publiek bekende entiteitsnamen, GEEN wachtwoorden / API-tokens.
    Deze custom Lovelace-kaart gebruikt de bestaande ingelogde Home Assistant-sessie. */
 (() => {
   'use strict';
-  const SOURCE=new URL('./BBQ_bereidingsplanner_MEATER_v4.html?v=5.17.1', import.meta.url).href;
+  const SOURCE=new URL('./BBQ_bereidingsplanner_MEATER_v4.html?v=5.18.0', import.meta.url).href;
   const PROBES={
     pro:'sensor.meater_probe_00e865be_',
     plus:'sensor.meater_probe_c7dbf045_'
@@ -77,6 +77,22 @@
     return {version:1,reviews:[...map.values()].sort((a,b)=>Date.parse(a.createdAt)-Date.parse(b.createdAt)).slice(-250)};
   }
 
+  /* v5.18: the running preparation (plan + session navigation stage) on several devices of the same HA user, via the same
+     frontend user-data mechanism as the cookbook and reviews. One document, last writer wins on updatedAt (ms, device clock);
+     a write that is older than what HA already holds is not stored: the newer document is sent back instead.
+     Per-device settings (notifications) are never part of the document; the iframe leaves them out. */
+  const SESSION_DOC='bbq_planner_session_v1';
+  const SESSION_STAGES=['select','setup','prep','live','finished'];
+  function cleanSession(raw){
+    if(!raw||typeof raw!=='object'||Array.isArray(raw)||raw.version!==1)return null;
+    const updatedAt=Number(raw.updatedAt),plan=raw.plan,s=raw.session;
+    if(!Number.isFinite(updatedAt)||updatedAt<=0||updatedAt>Date.now()+86400000)return null;
+    if(typeof raw.device!=='string'||!/^[a-z0-9]{8,40}$/.test(raw.device))return null;
+    if(!plan||typeof plan!=='object'||Array.isArray(plan)||!Array.isArray(plan.dishes)||plan.dishes.length>60)return null;
+    const session=s&&typeof s==='object'&&!Array.isArray(s)?{active:s.active===true,stage:SESSION_STAGES.includes(s.stage)?s.stage:'select',created:String(s.created||'').slice(0,40)}:null;
+    return {version:1,updatedAt,device:raw.device,plan,session};
+  }
+
   /* v5.6: phones for notifications. Only names of notify services that start with mobile_app_ (strict pattern), plus a
      display name from the device registry (hass.devices) when the slug of a device name equals the service suffix.
      Nothing else from hass is sent to the iframe. */
@@ -106,6 +122,7 @@
     constructor(){
       super();this._hass=null;this._iframe=null;this._lastPayload='';this._onMsg=this._onMsg.bind(this);
       this._cookbookConn=null;this._cookbookUnsub=null;this._reviewsConn=null;this._reviewsUnsub=null;this._syncQueue=Promise.resolve();
+      this._sessionConn=null;this._sessionUnsub=null;this._sessionQueue=Promise.resolve();
       this._historyWanted=false;this._historyBusy=false;this._lastTargets='';
       // v5.5.1: full-screen layout in a Home Assistant panel view (layout only; no data or message changes).
       this._fullscreen=false;this._fitRaf=0;this._fitTimer=0;this._fitBound=false;this._card=null;this._safeProbe=null;
@@ -128,12 +145,12 @@
       this._send();
     }
     connectedCallback(){
-      window.addEventListener('message',this._onMsg);this._ensureCookbookSubscription();this._ensureReviewsSubscription();
+      window.addEventListener('message',this._onMsg);this._ensureCookbookSubscription();this._ensureReviewsSubscription();this._ensureSessionSubscription();
       // The panel view may attach the card before its own shadow tree is complete: detect now and after the next frame.
       this._updateFullscreen();requestAnimationFrame(()=>this._updateFullscreen());
     }
     disconnectedCallback(){
-      window.removeEventListener('message',this._onMsg);this._stopCookbookSubscription();this._stopReviewsSubscription();
+      window.removeEventListener('message',this._onMsg);this._stopCookbookSubscription();this._stopReviewsSubscription();this._stopSessionSubscription();
       this._unbindFit();
     }
     /* v5.5.1 full screen. Choice: only the iframe scrolls, the Home Assistant page itself does not.
@@ -230,7 +247,7 @@
       const extra=overflow();
       if(extra>0&&extra<400){apply(base-extra);if(overflow()>=extra)apply(base);}
     }
-    set hass(hass){this._hass=hass;this._send();this._sendTargets();this._ensureCookbookSubscription();this._ensureReviewsSubscription();if(this._historyWanted)this._loadHistory();}
+    set hass(hass){this._hass=hass;this._send();this._sendTargets();this._ensureCookbookSubscription();this._ensureReviewsSubscription();this._ensureSessionSubscription();if(this._historyWanted)this._loadHistory();}
     getCardSize(){return 12;}
     _snapshot(){
       if(!this._hass)return null;
@@ -387,6 +404,54 @@
         this._sendReviews({__bbq:'bbq-reviews-snapshot-v1',reviews:merged});
       }).catch(e=>this._sendReviewsError(e));
     }
+    /* v5.18: shared preparation (see SESSION_DOC). */
+    _sendSession(doc){
+      if(this._iframe?.contentWindow)this._iframe.contentWindow.postMessage({__bbq:'bbq-session-snapshot-v1',doc},location.origin);
+    }
+    _sendSessionError(e){
+      const msg=String(e?.message||e||'verbinding mislukt').slice(0,160);
+      if(this._iframe?.contentWindow)this._iframe.contentWindow.postMessage({__bbq:'bbq-session-error-v1',error:msg},location.origin);
+    }
+    async _loadSession(){
+      const connection=this._hass?.connection;
+      if(!connection?.sendMessagePromise)return;
+      try{
+        const response=await connection.sendMessagePromise({type:'frontend/get_user_data',key:SESSION_DOC});
+        this._sendSession(cleanSession(response?.value));
+      }catch(e){this._sendSessionError(e);}
+    }
+    _ensureSessionSubscription(){
+      const connection=this._hass?.connection;
+      if(!this.isConnected||!connection||this._sessionConn===connection)return;
+      this._stopSessionSubscription();
+      this._sessionConn=connection;
+      if(typeof connection.subscribeMessage!=='function'){this._loadSession();return;}
+      connection.subscribeMessage(
+        response=>this._sendSession(cleanSession(response?.value)),
+        {type:'frontend/subscribe_user_data',key:SESSION_DOC}
+      ).then(unsub=>{
+        if(this._sessionConn!==connection||!this.isConnected){unsub();return;}
+        this._sessionUnsub=unsub;
+      }).catch(e=>this._sendSessionError(e));
+    }
+    _stopSessionSubscription(){
+      if(this._sessionUnsub){this._sessionUnsub();this._sessionUnsub=null;}
+      this._sessionConn=null;
+    }
+    _saveSession(raw){
+      this._sessionQueue=this._sessionQueue.catch(()=>{}).then(async()=>{
+        const connection=this._hass?.connection;
+        if(!connection?.sendMessagePromise)throw Error('Home Assistant niet beschikbaar');
+        const doc=cleanSession(raw);
+        if(!doc)throw Error('Ongeldige bereiding');
+        if(JSON.stringify(doc).length>600000)throw Error('Bereiding te groot om te synchroniseren');
+        const previous=cleanSession((await connection.sendMessagePromise({type:'frontend/get_user_data',key:SESSION_DOC}))?.value);
+        // Another device saved a newer version in the meantime: keep it and send it back (the iframe then takes it over).
+        if(previous&&previous.updatedAt>doc.updatedAt){this._sendSession(previous);return;}
+        await connection.sendMessagePromise({type:'frontend/set_user_data',key:SESSION_DOC,value:doc});
+        this._sendSession(doc);
+      }).catch(e=>this._sendSessionError(e));
+    }
     async _sendNotification(payload){
       const service=String(payload.service||'').trim();
       const message=String(payload.message||'').slice(0,230);
@@ -410,11 +475,13 @@
     }
     _onMsg(event){
       if(event.origin!==location.origin||event.source!==this._iframe?.contentWindow||!event.data)return;
-      if(event.data.__bbq==='bbq-child-ready-v1'){this._lastPayload='';this._lastTargets='';this._send();this._sendTargets();this._loadCookbook();this._loadReviews();this._historyWanted=true;this._loadHistory();}
+      if(event.data.__bbq==='bbq-child-ready-v1'){this._lastPayload='';this._lastTargets='';this._send();this._sendTargets();this._loadCookbook();this._loadReviews();this._loadSession();this._historyWanted=true;this._loadHistory();}
       if(event.data.__bbq==='bbq-library-request-v1')this._loadCookbook();
       if(event.data.__bbq==='bbq-library-write-v1'&&event.data.library&&typeof event.data.library==='object')this._saveCookbook(event.data.library);
       if(event.data.__bbq==='bbq-reviews-request-v1')this._loadReviews();
       if(event.data.__bbq==='bbq-reviews-write-v1'&&event.data.reviews&&typeof event.data.reviews==='object')this._saveReviews(event.data.reviews);
+      if(event.data.__bbq==='bbq-session-request-v1')this._loadSession();
+      if(event.data.__bbq==='bbq-session-write-v1'&&event.data.doc&&typeof event.data.doc==='object')this._saveSession(event.data.doc);
       if(event.data.__bbq==='bbq-notify-request-v1')this._sendNotification(event.data);
       if(event.data.__bbq==='bbq-child-height-v1'){
         const h=Number(event.data.height);

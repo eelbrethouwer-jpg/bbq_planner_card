@@ -2,7 +2,7 @@
 
 > Actueel gepubliceerd: [v5.6.0](https://github.com/eelbrethouwer-jpg/bbq_planner_card/releases/tag/v5.6.0) (17 november 2026). Een open PR is nog geen gepubliceerde versie.
 
-## v5.17.1 — Live-kaart: stijging heet "Kern", niet meer naast de omgeving (draft-PR, niet gepubliceerd)
+## v5.17.1 — Live-kaart: stijging heet "Kern", niet meer naast de omgeving
 - `cardSlots` in `dist/bbq-v5.js`: de helling uit `getTrend` (kernstijging van de ETA-module) staat nu als `Kern +x °C/min` vóór `Omgeving y °C`; zonder trend "kernstijging volgt". Voorheen stond het kale getal direct na de omgeving en las het als een omgevingstrend.
 - Geen wijziging van berekening, opslag, `engine/`, `v6/` of HA-berichttypen. Versie 5.17.1 in de runtimebestanden en tests.
 - Test: `tests/v530-live-card.mjs` controleert de nieuwe volgorde en het label.
@@ -17,13 +17,13 @@
 - Publicatiebewaking: nieuw `declaredSinks` in `.github/publication-guard.json` (letterlijke coderegel) voor de ene navigatie van Ophalen; `tests/v5-publication-guard.mjs` telt die mee.
 - Tests: nieuw `tests/v5170-voorraad.mjs` (Playwright, Chromium + WebKit, 320 en 390 px; in `tests/run-browser-suite.mjs`).
 
-## v5.16.0 — Voorraad en boodschappen uitwisselen met de Familie Planner (draft-PR, niet gepubliceerd)
+## v5.16.0 — Voorraad en boodschappen uitwisselen met de Familie Planner 
 - Nieuw in de v4-pagina: `v516ImportFromHash` leest bij het laden `#fh-voorraad=<base64url-JSON>` (formaat `{v:1,kind:'pantry',items:[{name,quantity,unit}]}`), toont een bevestiging in de pagina (`v512Confirm`) en vervangt pas na bevestiging `state.v46Pantry`; de link wordt met `history.replaceState` uit de adresbalk gehaald. Eenheden: kg → g, l → ml, g/ml/el/tl blijven, overige → stuks; namen opgeschoond (geen HTML/stuurtekens, max. 100), samenvoegen per naam+eenheid, max. 120.
 - `⧉ Kopieer voorraad` (`v516PantryText`) en een uitleg bij `⧉ Kopieer lijst` voor plakken in de Familie Planner.
 - Geen nieuwe opslagsleutel of -regel, geen netwerkverzoek, geen nieuwe laad-/navigatiesink; `engine/`, `v6/` en HA-berichttypen ongewijzigd.
 - Tests: nieuw `tests/v5160-familie.mjs` (Playwright, Chromium + WebKit, 390 px; in `tests/run-browser-suite.mjs`).
 
-## v5.15.0 — Sessie afronden bewaart de bereidingen in de historie (draft-PR, niet gepubliceerd)
+## v5.15.0 — Sessie afronden bewaart de bereidingen in de historie 
 - Oorzaak (bevestigd): "Sessie afronden" (`dist/bbq-v5.js`, act `finish-confirm`) zette alleen `meta.active=false` en `stage='finished'`. "Vorige bereidingen" (`renderV46`) leest uitsluitend `savedReviews` (`kamado-reviews-v1`), en een review ontstond alleen via `saveReview` op de oude kookpagina. Daarnaast toonde de lijst alleen gerechten uit de huidige planning met een werkelijke duur.
 - Het afrondpaneel (in de pagina, geen dialoog) toont per gestart gerecht (fase cooking/resting/done) naam, werkelijke tijd op de BBQ en eindkern met bron, met "Bewaar in bereidingshistorie" standaard aan, een optionele score per gerecht (standaard "Geen score") en een optionele opmerking. Bevestigen schrijft per gerecht een item via dezelfde route als `saveReview` (`cleanReviewItem` → `savedReviews` → `store(REVIEWS_KEY)` → `queueReviewSync` → `renderAll`); nieuwe functies `v515FinishPreview` / `v515SaveSession` in de v4-pagina, via de bridge `getFinishPreview` / `saveFinishReviews` / `getHistoryCount`.
 - Duur: `v45ActualMinutes` (echte start- en rusttijd); zonder eindtijd blijft `actualMinutes` leeg. Eindkern: verse live MEATER-kern (dan ook `lastMeasured`/`ambient`), anders de laatste handmatige kern (v5.8; `lastMeasured` blijft leeg, nooit als MEATER getoond), anders leeg.
@@ -33,14 +33,14 @@
 - Tests: nieuw `tests/v5150-sessiehistorie.mjs` (Playwright, Chromium + WebKit, 390 en 320 px, nagebootste klok, gezaaide opslag; in `tests/run-browser-suite.mjs`).
 - Niet gewijzigd: `engine/`, `v6/`, opslagsleutels, HA-berichttypen.
 
-## v5.14.0 — Catalogus met meer variatie: 12 BBQ Junkie-recepten erbij (draft-PR, niet gepubliceerd)
+## v5.14.0 — Catalogus met meer variatie: 12 BBQ Junkie-recepten erbij 
 - `V48_RECIPES` in `dist/BBQ_bereidingsplanner_MEATER_v4.html` van 23 naar 35 recepten (ids 24-35 achteraan; ids 1-23 ongewijzigd): zalm van een plankje, chimichurri-garnalen, gevlinderde kip, Coca Cola drumsticks, lamsrack (reverse sear), gerookte lamsbout (reverse sear), Texas style brisket, spareribs (3-1-1), short ribs, gepofte bieten, courgette bootjes en blauwe bessen crumble. Alleen feiten + korte eigen samenvatting + link + gelinkte foto (`og:image` van de receptpagina, voldoet aan `validV45Photo`); geen tekstkopie, geen foto-kopie.
 - `V513_COMBO`: fase 2 voor de twee lamsrecepten (200 en 240 °C; duur 15 en 5 min en ombouwtijd 10 min zijn aannames, zie RELEASE). Alleen toegepast bij het bewuste toevoegen.
 - Filters in de catalogus: "Type gerecht" kreeg Lam, Vis, Schaaldieren en Vegetarisch; "Bereidingswijze" kreeg Indirect → direct. Voorheen waren die categorieen alleen onder "Alle typen" te vinden. Geen andere UI-wijziging.
 - Kerntemperaturen: kip 75 (gevlinderde kip: bron 70), zalm 52 (bron; zachter dan 63), lam 54/52 (bron), brisket 93, short ribs 95, spareribs 93; geen kern bij garnalen, bieten, courgette en dessert (bron noemt geen).
 - Geen wijziging van opslag, sleutels, engine of v6. `tests/v5130-catalogus.mjs` uitgebreid (35 recepten, veiligheidsvloer low & slow, vis, lam, schaaldieren, groenten/dessert, verdeling per categorie, fase 2 bij lam, uniek id/slug/foto); `tests/smoke.mjs` en `tests/v501-smoke.mjs`: 23 -> 35, filter gevogelte 4 -> 6 en nieuwe categoriefilters. Versie overal 5.14.0; publicatiebewaking: release 5.14.0.
 
-## v5.13.1 — Planningsmeldingen werken vanzelf bij (draft-PR, niet gepubliceerd)
+## v5.13.1 — Planningsmeldingen werken vanzelf bij 
 - De meldingen "Je begint later dan gepland" (te laat / start nu), "Voorbereiding al voorbij" en de urgente conflicten van stap 2 (`BBQPlan.lateStart` / `prepOverdue` / `urgentIssues`, v5.7.0) werden alleen bij een render herberekend. Nu volgt `refreshPlanAlerts` (`dist/bbq-v5.js`) de klok terwijl de planner open staat.
 - Aanpak: de bestaande ene 30-seconden-timer roept naast `refreshLiveSchedule` nu ook `refreshPlanAlerts` aan (geen tweede timer; het v5.2.3-contract "één 1-s- en één 30-s-timer" blijft gelden). De meldingen staan in vaste plekken (`<div data-v5-slot="late|overdue|urgent">`); alleen die plek wordt bijgewerkt, en alleen als de nieuwe inhoud verschilt (geen volledige herrender, geen nieuwe opslag, geen berichten).
 - Pauze/rust: geen update als het tabblad verborgen is (`document.hidden`; bij weer zichtbaar volgt een update, op Live een herrender zoals voorheen). Geen update als de focus in de plek zelf staat, en een open bevestiging "Plan opnieuw vanaf nu" blijft staan tot bevestigen of annuleren (de nieuwe serveertijd wordt bij de tik opnieuw berekend). Invoervelden, bevestigingsvensters en uitklapstatus elders in de pagina worden niet aangeraakt. Verschijnt of verdwijnt een melding boven het zichtbare deel, dan corrigeert de scrollpositie met de hoogteverandering (de tijdlijn en hero op Live hebben hun eigen, bestaande verversing).
@@ -48,26 +48,26 @@
 - Niet gewijzigd: opslag, sleutels, berichttypen, `engine/`, `v6/`, rekenregels van de meldingen. De overige aandachtspunten onder "bekijken" in stap 2 en de rest van stap 2 blijven bij render bijwerken.
 - Tests: nieuw `tests/v5131-planning-live.mjs` (Playwright, Chromium + WebKit; Playwright-klok; faalt op de v5.13.0-code; in CI-job `mobile-browser`): de melding verschijnt zonder interactie, verdwijnt na "Plan opnieuw vanaf nu", niet bij verborgen tabblad, focus/invoer/bevestigingsvenster/scroll blijven staan, geen herrender, opslag byte-gelijk, "voorbereiding al voorbij" verschijnt vanzelf. Versie overal 5.13.1; publicatiebewaking: release 5.13.1.
 
-## v5.13.0 — Catalogus uitgebreid met 12 BBQ Junkie-recepten (draft-PR, niet gepubliceerd)
+## v5.13.0 — Catalogus uitgebreid met 12 BBQ Junkie-recepten 
 - `V48_RECIPES` in `dist/BBQ_bereidingsplanner_MEATER_v4.html` van 11 naar 23 recepten (ids 12-23 achteraan; ids 1-11 ongewijzigd): rosbief en côte de boeuf (reverse sear), MOINK balls, pork belly burnt ends, butter chicken, Italiaanse gehaktbal-subs, rendang, Vlaams stoofvlees, pulled pork Boston butt, kip piri piri, sticky chicken wings, flat iron steak. Alleen feiten + korte eigen samenvatting + link + gelinkte foto; geen tekstkopie, geen foto-kopie. Rijindeling van 16 velden ongewijzigd.
 - Foto: een `photoFile` met bestandsextensie wordt als volledige bestandsnaam gebruikt (het adres dat de receptpagina zelf als `og:image` opgeeft); zonder extensie blijft het oude `-recept-500x281.jpg`-patroon. Alle adressen voldoen aan `validV45Photo`.
 - `V513_COMBO`: fase-2-gegevens (220/230 °C, 5 min, 10 min ombouw) voor de twee reverse-sear-recepten, omdat `cleanLibraryRecipe` anders `phase2Temp` op 0 zou zetten. Alleen toegepast bij het bewuste toevoegen; geen automatische import.
 - Kerntemperaturen: kip >= 75 (wings 80), gehakt 72 (bron MOINK: 70), langzaam varken 93; waar de bron geen kern noemt bij kip of gehakt is de veilige waarde ingevuld.
 - Geen wijziging van opslag, sleutels, engine of v6. Nieuwe test `tests/v5130-catalogus.mjs` (puur Node; in CI-job `html-javascript`): unieke id/slug/naam/foto, foto-regex, plausibele tijden en temperaturen, kernveiligheidsvloer per categorie, tekstlengte <= 400, linkformaat, fase 2 bij combo, geen automatische import. `tests/smoke.mjs`: aantallen 11 -> 23 en filter gevogelte 1 -> 4. Versie overal 5.13.0; publicatiebewaking: release 5.13.0.
 
-## v5.12.1 — Paneel altijd in beeld (draft-PR, niet gepubliceerd)
+## v5.12.1 — Paneel altijd in beeld 
 - Reviewbevinding MIDDEL op PR #56: het paneel van v5.12.0 (`v512Dialog`, `.v512-overlay` is `position:fixed`) stond gecentreerd in de iframe-viewport en kon in een hoge kaart-iframe (automatische hoogte, `bbq-child-height-v1`) buiten beeld staan. Nu schuift `v5121Reveal(panel)` het paneel na het openen in beeld, ook op de buitenste pagina.
 - Let op: `panel.scrollIntoView()` zelf doet dit niet, omdat een `position:fixed`-element de buitenste pagina niet meescrolt (aangetoond in Chromium en WebKit). `v5121Reveal` zet daarom een onzichtbare, niet-vaste markering op de plek van het paneel, roept daar `scrollIntoView({block:'center',behavior:'instant'})` op en verwijdert hem direct weer (in try/catch). Focus blijft `preventScroll`.
 - Overige panelen/meldingen (v5.9-v5.12) gecontroleerd: `showNotice`, nieuwe-sessie-, sessie-afronden- en voorbereidingspaneel en `v512FieldError` gebruiken al `scrollIntoView` op een element in de pagina; ongewijzigd. De korte toast is niet aangepast.
 - Alleen UI: geen opslag, sleutels, berichttypen of engine; v5.2.3-contract behouden.
 - Tests: nieuw `tests/v5121-paneel-in-beeld.mjs` (Playwright, Chromium + WebKit, 390 en 320 px; nagebootste HA-kaart met iframe van 3000 px, pagina op `scrollY=0` en onderaan, plus schermhoog iframe; dialogen geblokkeerd; faalt op de v5.12.0-code); in CI-job `mobile-browser`. Versie overal 5.12.1; publicatiebewaking: release 5.12.1.
 
-## v5.12.0 — Geen pop-up-dialogen meer (draft-PR, niet gepubliceerd)
+## v5.12.0 — Geen pop-up-dialogen meer 
 - Alle `window.confirm`/`alert`/`prompt` op het gebruikerspad zijn vervangen door een in-pagina-paneel (`v512Dialog`/`v512Confirm` in `dist/BBQ_bereidingsplanner_MEATER_v4.html`, stijl in `dist/bbq-v520.css`): Voorbeeld herstellen, recepten importeren (samenvoegen/vervangen), recept verwijderen, Planning laden en "Kan planning niet laden", Deel de app (leesbaar veld + kopieerknop), boodschappenlijst kopiëren (tekstvak), en "Controleer de eindkerntemperatuur" (melding bij het veld). Alleen de PWA-installatievraag (`prompt.prompt()`) en de losse v6-voorbeeldpagina's (`v6/`, beschermd) blijven.
 - Annuleren (knop, Escape, tik naast het paneel) = niets verandert, opslag byte-gelijk; bevestigen voert dezelfde code uit als voorheen. Geen nieuwe opslag of sleutels.
 - Tests: nieuw `tests/v5120-geen-dialogen.mjs` (Playwright, Chromium + WebKit, 390 en 320 px; dialogen geblokkeerd, `page.on('dialog')` mag nooit afgaan); `tests/smoke.mjs` en `tests/v5100-fasedoelen.mjs` tikken nu op het paneel; versie overal 5.12.0; publicatiebewaking: release 5.12.0 (geen andere wijziging).
 
-## v5.11.0 — Receptgenerator: reverse sear en kerndoel (draft-PR, niet gepubliceerd)
+## v5.11.0 — Receptgenerator: reverse sear en kerndoel 
 - Alleen parsinglogica in `analyzeRecipeText` (`dist/BBQ_bereidingsplanner_MEATER_v4.html`); geen nieuwe opslagvelden of -sleutels, geen wijziging van opgeslagen recepten.
 - Kerndoel: een gelabelde kern (`kerntemperatuur`, `eindkern`, `doelkern`, `kern:`) gaat voor op een tussen-waarde; eind-labels gaan voor op `kerntemperatuur`. Zonder label is het doel de hoogste kernwaarde die ook de laatste is, anders blijft het veld leeg met herkomst "meerdere kernwaarden, controleer". Een "bij/vanaf NN °C kern" is bij reverse sear een opstook-trigger, geen doel.
 - Reverse sear (`reverse sear`, of indirect gevolgd door opstoken/schroeien op ≥ 200 °C) geeft methode combo; de schroeitemperatuur is `phase2Temp`. Een kernwaarde wordt nooit BBQ- of fase-2-temperatuur. Fase-2-duur en ombouwtijd blijven leeg.
@@ -76,7 +76,7 @@
 - Gedrag voor de bestaande testteksten (smoke, v5.1.0, pulled pork- en zalmrecept) is gelijk, behalve de "90" uit "BBQ temperatuur 190 °C" (bugfix). "tot 63 °C kern" zonder het woord "kerntemperatuur" geeft nu 63.
 - Tests: nieuw `tests/v5110-generator.mjs` (Playwright, Chromium + WebKit; 16 teksten, 390 en 320 px); versie overal 5.11.0; publicatiebewaking: release 5.11.0 (geen andere wijziging).
 
-## v5.10.0 — Vaste fasedoelen per recept (draft-PR, niet gepubliceerd)
+## v5.10.0 — Vaste fasedoelen per recept 
 - **Nieuw OPTIONEEL veld `coreAt`** (getal, 0–120 °C) op receptstappen (`recipeSteps[]`), naast de vrije tekst `trigger`; zelfde opslag (`kamado-bereidingsplanner-v1`, `kamado-recipe-book-v1`, `bbq_planner_cookbook_v1`), **geen nieuwe sleutel**. Oude data zonder het veld laadt ongewijzigd; een ongeldige waarde valt weg (`v510CoreAtParse`/`v510CoreAtClean`/`v510CoreAtField`, ook bij laden, import en bibliotheek).
 - Standaardrecepten: Ribeye 500 g krijgt receptstappen (afgeleid van de bestaande tekst) met `coreAt` 47 (opstoken/schroeien; midden van "circa 46–48 °C", AANNAME) en 54 (eindkern); Pulled pork op brood 70 (saus) en 88 (malsheid testen). Zalm en overige standaardrecepten: geen `coreAt`.
 - Fasedoelen op één plek (`v510PhasePlan`, bron `recept` of `aanname`): de ETA-module (`phaseTargets`), Live-kaart, hero en meldingen gebruiken `coreAt`; zonder `coreAt` blijft doel − 7 °C voor reverse sear (label "aanname"). Een `coreAt` op of boven het kerndoel telt niet als tussendoel. Live/hero tonen de bron ("uit recept" of "aanname") en de stapnaam.
@@ -85,7 +85,7 @@
 - Publicatiebewaking: nieuwe sectie `optionalStepFields` met controle 7 (`OPTIONAL_STEP_FIELD`: gedeclareerd veld, opschoonfunctie, behoud in `cleanLibraryRecipe`, opschoning bij het laden) en vijf nieuwe negatieve mutatietests; release 5.10.0. Geen verzwakking; geen nieuwe `declaredStorageLines` of `replacedStorageLines`.
 - Tests: nieuw `tests/v5100-fasedoelen.mjs` (Playwright, Chromium + WebKit; fixture `tests/fixtures/v5100-bibliotheek.json`), nieuw ETA-geval in `tests/eta-engine.mjs`.
 
-## v5.9.0 — Opruimen (draft-PR, niet gepubliceerd)
+## v5.9.0 — Opruimen 
 - De oude kookpagina, het "Interactief draaiboek" en het "Uitgebreid stap-voor-stap draaiboek" zijn uit de gewone navigatie gehaald (de knop "MEATER & focus" op Live is weg) en bereikbaar onder **Meer → Geavanceerd** (nieuwe laatste groep van Meer; knoppen `v520-open-cooking`, `v520-open-board`, `v520-open-steps`). De pagina's zelf zijn ongewijzigd.
 - Eén takenlijst in de gewone navigatie: "Volgende handelingen" op Live. De oude draaiboeken delen dezelfde afvinkstand en staan alleen nog onder Geavanceerd.
 - "Nieuwe sessie" en "Sessie afronden" gebruiken een bevestigingspaneel in de pagina in plaats van `window.confirm`; ook de overige `window.alert`-meldingen van de v5-laag ("al gestart", "thermometer al gekoppeld", "reservekopie opslaan mislukt") staan in de pagina. Annuleren verandert niets (opslag byte-gelijk). Dialogen van de oude pagina's (Recepten-import, Planning laden, voorbeeld herstellen, enzovoort) zijn niet vervangen.
@@ -93,7 +93,7 @@
 - Tests: nieuw `tests/v590-cleanup.mjs`; bestaande suites bijgewerkt voor de nieuwe route en de bevestigingspanelen.
 - Opslag: geen nieuwe sleutels of velden.
 
-## v5.8.0 — Schatting zonder probe (draft-PR, niet gepubliceerd)
+## v5.8.0 — Schatting zonder probe 
 - Nieuwe bron `start` met bereik in `dist/bbq-eta.js`: echte start + receptduur geeft "Op tafel tussen HH:MM en HH:MM", label "geschat, geen meting". AANNAME: ±20 % van de resterende kooktijd, minimaal ±15 min (constanten `rangeFrac`/`rangeMinMin`). Bronvolgorde: eigen curve → MEATER-ETA → handmatig → start + receptduur → planning; een verse probe-meting heeft altijd voorrang.
 - Knop "Kern invoeren" op de Live-gerechtkaart (paneel in de pagina, geen dialoog): 0–120 °C, komma of punt, `inputmode="decimal"`. Nieuwe bron `manual`: één invoer verfijnt de positie op een Newton-curve geijkt aan de planning, twee of meer geven een helling; label "handmatig, HH:MM", nooit LIVE; smaller bereik (AANNAME ±12 %/min. ±8 min, met helling ±8 %/min. ±5 min, nooit breder dan het bereik zonder meting).
 - Eén afwijkende kamadotemperatuur ("Het is nu 140 °C"): schaalt de kooktijd vanaf het moment van invoer (Newton als kern- en kamadodoel dat toelaten, anders eenvoudige schaling op het verschil met 20 °C; AANNAME). De planning verandert niet.
@@ -102,7 +102,7 @@
 - Sensor-update en 1-s-timer patchen alleen slots (nieuwe slots `safe` en `manual`); het invoerpaneel is geen slot en wordt nooit door de timer overschreven. Geen extra timers.
 - Opslag: **nieuw OPTIONEEL veld** `manual` op een gerecht (`{points:[{t,core}], grill:{t,temp}|null}`) in de bestaande opslag `kamado-bereidingsplanner-v1`; geen nieuwe sleutel. Oude data zonder het veld laadt ongewijzigd. Publicatieguard: `release` 5.8.0 en `optionalDishFields` (nieuw, `manual` met opschoonfunctie).
 
-## v5.7.0 — Planning eenvoudiger (draft-PR, niet gepubliceerd)
+## v5.7.0 — Planning eenvoudiger 
 - Bij het toevoegen van een gerecht (stap 1 en "+1") kiest de app de kamado met de minste conflicten (bestaande `v45Score`, via `b.chooseKamado`); gelijke score = standaard van het recept. Alleen voor het nieuwe gerecht: bestaande en handmatig gekozen kamado's veranderen nooit.
 - Urgente conflicten in rood bovenaan stap 2 met een directe oplossing ("Zet Kippenpoten op de kleine kamado" met knop, "Begin om 08:00 of serveer om 03:00"). Meldingen van `calc()` hebben nu een extra veld `meta` (alleen toegevoegd; `type` en `message` ongewijzigd). "Naar voorbereiding" vraagt bij urgente conflicten om bevestiging in een paneel in de pagina (geen window.confirm).
 - "Plan opnieuw vanaf nu" (stap 3 en Live) als er nog niets is gestart en de serveertijd voorbij is of de vereiste start > 15 min te laat is: voor/na, pas na bevestiging; nieuwe serveertijd = nu + benodigde tijd (naar boven op een minuut). Over middernacht verschuift `date` (`dateMode: manual`) en verhuizen `v46Done`/`v5Actual` mee; `availableFrom` wordt nooit later dan nu.

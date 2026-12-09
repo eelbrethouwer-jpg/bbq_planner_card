@@ -1,6 +1,6 @@
 {
   "$comment": "Contract voor tests/v5-publication-guard.mjs. Wijzigingen aan dit bestand zijn zichtbaar in de PR-diff en vragen een bewuste review. Productiebestanden mogen alleen wijzigen als ze hier staan EN de appversie (sw.js CACHE) gelijk is aan 'release' en verschilt van de PR-base.",
-  "release": "5.17.0",
+  "release": "5.18.0",
   "protectedPaths": [
     "engine/",
     "v6/"
@@ -50,13 +50,19 @@
     "bbq-reviews-request-v1",
     "bbq-reviews-snapshot-v1",
     "bbq-reviews-write-v1",
+    "bbq-session-error-v1",
+    "bbq-session-request-v1",
+    "bbq-session-snapshot-v1",
+    "bbq-session-write-v1",
     "bbq-v47-expanded-v1",
     "bbq-v47-tab",
     "bbq-v5-previous-plan-v1",
     "bbq-v5-session-v1",
     "bbq-v501-recipe-tab-v1",
+    "bbq-v518-sync-v1",
     "bbq_planner_cookbook_v1",
     "bbq_planner_reviews_v1",
+    "bbq_planner_session_v1",
     "kamado-bereidingsplanner-v1",
     "kamado-recipe-book-v1",
     "kamado-recipe-deletions-v1",
@@ -64,15 +70,24 @@
   ],
   "allowDataContractChange": false,
   "newDataContractIdentifiers": [
-    "bbq-ha-notify-targets-v1"
+    "bbq-session-error-v1",
+    "bbq-session-request-v1",
+    "bbq-session-snapshot-v1",
+    "bbq-session-write-v1",
+    "bbq-v518-sync-v1",
+    "bbq_planner_session_v1"
   ],
   "$commentDeclaredSinks": "v5.17: bewust toegevoegde laad-/navigatiesinks: bestand, soort en de letterlijke (getrimde) coderegel. Telt alleen als die regel in HEAD staat. Alleen toevoegen na akkoord van de eigenaar; leegmaken bij de volgende PR.",
   "declaredSinks": [],
-  "$commentDeclaredStorageLines": "v5.5: nieuwe opslagregels die letterlijk zo in de code staan (bestand + getrimde regel). Alleen toevoegen; leegmaken bij de volgende PR.",
-  "declaredStorageLines": [],
-  "$commentReplacedStorageLines": "v5.9: een bestaande opslagregel mag alleen worden vervangen door een letterlijk gedeclareerde opvolger (paar from/to, beide moeten in de diff voorkomen). Hier: alleen de foutafhandeling van de reservekopie (window.alert -> melding in de pagina); sleutel BACKUP, waarde en moment van schrijven blijven gelijk. Leegmaken bij de volgende PR.",
+  "$commentDeclaredStorageLines": "v5.5 (v5.18: eigen kleine sleutel bbq-v518-sync-v1 voor de synchronisatie van de bereiding): nieuwe opslagregels die letterlijk zo in de code staan (bestand + getrimde regel). Alleen toevoegen; leegmaken bij de volgende PR.",
+  "declaredStorageLines": [
+    "dist/BBQ_bereidingsplanner_MEATER_v4.html: let raw=null;try{raw=JSON.parse(localStorage.getItem(V518_LOCAL)||'null')}catch(e){raw=null}",
+    "dist/BBQ_bereidingsplanner_MEATER_v4.html: function v518Store(){try{localStorage.setItem(V518_LOCAL,JSON.stringify(v518Meta))}catch(e){}}"
+  ],
+  "$commentReplacedStorageLines": "v5.9: een bestaande opslagregel mag alleen worden vervangen door een letterlijk gedeclareerde opvolger (paar from/to, beide moeten in de diff voorkomen). v5.18: persist() en saveMeta() melden daarna een wijziging aan de synchronisatie van de bereiding; sleutel, waarde en moment van schrijven blijven gelijk. Leegmaken bij de volgende PR.",
   "replacedStorageLines": [
-    {"file": "dist/bbq-v5.js", "from": "try{localStorage.setItem(BACKUP,JSON.stringify(s))}catch(e){window.alert('Reservekopie opslaan mislukt. Exporteer eerst jouw bestaande planning via Meer.');return;}", "to": "try{localStorage.setItem(BACKUP,JSON.stringify(s))}catch(e){showNotice('Reservekopie opslaan mislukt. Exporteer eerst jouw bestaande planning via Meer. Er is niets veranderd.');return;}", "since": "5.9.0"}
+    {"file": "dist/BBQ_bereidingsplanner_MEATER_v4.html", "from": "const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}};", "to": "const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}v518SyncSoon();};", "since": "5.18.0"},
+    {"file": "dist/bbq-v5.js", "from": "function saveMeta(){try{localStorage.setItem(KEY,JSON.stringify({...meta,version:1}))}catch(e){/* Only session navigation metadata; dishes remain in v4 storage */}}", "to": "function saveMeta(){try{localStorage.setItem(KEY,JSON.stringify({...meta,version:1}))}catch(e){/* Only session navigation metadata; dishes remain in v4 storage */}if(typeof b.sessionChanged==='function')b.sessionChanged();}", "since": "5.18.0"}
   ],
   "$commentOptionalDishFields": "v5.8: nieuwe OPTIONELE velden op een gerecht in de bestaande opslag (geen nieuwe sleutel). token = hoe het veld in makeDish staat; cleaner = opschoonfunctie met terugval voor oude data, aangeroepen bij het laden. Alleen toevoegen na review; de bewaking faalt op een ongedeclareerd of verwijderd veld.",
   "optionalDishFields": [

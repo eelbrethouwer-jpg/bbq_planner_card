@@ -40,8 +40,21 @@ window.initBBQV5=function(b){
   try{const v=JSON.parse(localStorage.getItem(KEY))?.view;savedView=v&&typeof v==='object'&&!Array.isArray(v)?v:null}catch(e){}
   const state=()=>b.getState();
   const dishes=()=>state().dishes||[];
-  function saveMeta(){try{localStorage.setItem(KEY,JSON.stringify({...meta,version:1}))}catch(e){/* Only session navigation metadata; dishes remain in v4 storage */}}
+  function saveMeta(){try{localStorage.setItem(KEY,JSON.stringify({...meta,version:1}))}catch(e){/* Only session navigation metadata; dishes remain in v4 storage */}if(typeof b.sessionChanged==='function')b.sessionChanged();}
   function commit(){b.commit();}
+  /* v5.18: the session stage travels with the shared preparation (other device, same HA user). Only active/stage/created;
+     the screen, scroll position and open panels stay per device. Nothing here navigates, except leaving Live once the
+     session has been closed elsewhere. */
+  if(typeof b.v518Register==='function')b.v518Register({
+    get:()=>({active:meta.active===true,stage:meta.stage,created:meta.created}),
+    apply:m=>{
+      if(!m||typeof m!=='object')return;
+      meta.active=m.active===true;meta.stage=['select','setup','prep','live','finished'].includes(m.stage)?m.stage:'select';meta.created=String(m.created||'').slice(0,40);
+      if(!meta.active&&screen==='live'){screen='home';finishAsk=false;finishInfo=null;}
+      saveMeta();
+      if(!document.body.classList.contains('v5-legacy'))render();
+    }
+  });
   function goto(next){prepAsk=false;newAsk=false;finishAsk=false;notice='';finishInfo=null;screen=next;if(['select','setup','prep','live'].includes(next)&&meta.active){meta.stage=next;saveMeta();}render();try{window.scrollTo({top:0,left:0,behavior:'instant'})}catch(e){}saveView();}
   const VIEW_SCREENS=['home','select','setup','prep','live'],VIEW_TABS=['recipes','more','planning','cooking'];
   function saveView(){
@@ -360,8 +373,9 @@ window.initBBQV5=function(b){
     const parts=[];
     if(live){
       const trend=b.getTrend(d);
+      // v5.17.1: the rise is the core temperature (from the ETA module), not the ambient; label it so it is not read as an ambient trend.
+      parts.push(trend?.ok?'Kern '+(trend.slope>=0?'+':'')+escape(temp(trend.slope))+' °C/min':'kernstijging volgt');
       parts.push('Omgeving '+(p.ambient==null?'—':escape(temp(p.ambient,0))+' °C'));
-      parts.push(trend?.ok?(trend.slope>=0?'+':'')+escape(temp(trend.slope))+' °C/min':'stijging volgt');
     }else{
       const g=d.manual&&d.manual.grill;
       // v5.8: one optional kamado temperature typed by the user; the plan stays as it is.

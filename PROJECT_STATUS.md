@@ -2,6 +2,9 @@
 
 Dit is het **enige actieve projectstatus- en overdrachtsdocument** voor de regisseur (Claude in de chat) en de bouwer (Claude Code). Historische feiten hieronder zijn gedateerd; controleer vóór iedere nieuwe opdracht de actuele GitHub-repository, releases, PR's, CI en broncode.
 
+## 9 december 2026 — draft-PR v5.18.0: dezelfde bereiding op meerdere apparaten
+- Branch `claude/project-thread-4s4ic3` vanaf `main` @ `7d75aaebe906bbaf55a708ce644df4f40688d309` (merge PR #69, v5.17.0 gepubliceerd). Vraag van de eigenaar: dezelfde bereiding zien op twee apparaten. Synchronisatie via het HA-gebruikersdocument `bbq_planner_session_v1` (alleen in de HA-kaart, zelfde HA-account), laatste wijziging wint; meldingsinstellingen, scherm en scroll blijven per apparaat. Nieuwe lokale sleutel `bbq-v518-sync-v1` en vier berichttypen, gedeclareerd in `.github/publication-guard.json`. `RELEASE_v5.18.0.md` bevat bewust **geen** goedkeuringsregel. Nog geen review en geen releaseakkoord. Niet getest op echte apparaten of in de echte HA-app.
+
 ## 6 december 2026 — draft-PR v5.17.0: voorraad zoals in de Familie Planner
 - Branch `claude/project-thread-eogulo` vanaf `main` @ `35cfcc0b7c40716360901dd8f48cb529e0fb2939` (merge PR #68; v5.16.0 gepubliceerd). Bewaarplaatsen, categorieën (nieuw: Kruiden & rubs), −/＋ per product en **🔄 Ophalen uit Familie Planner** (Familie Planner leidend; hoort bij de Familie Planner-PR voor `#/naar-bbq`). Geen nieuwe opslagsleutel; optionele velden `v46Pantry[].loc`, `v46Pantry[].cat` en `v517FamilyUrl`. Uitzondering voor de navigatie naar de Familie Planner in `.github/publication-guard.json` (`declaredSinks`) na akkoord van de eigenaar (7 december 2026). Releaseakkoord van de eigenaar; `RELEASE_v5.17.0.md` bevat de goedkeuringsregel, mergen publiceert. Geen review door de regisseur.
 

@@ -67,9 +67,7 @@
     "bbq-ha-notify-targets-v1"
   ],
   "$commentDeclaredSinks": "v5.17: bewust toegevoegde laad-/navigatiesinks: bestand, soort en de letterlijke (getrimde) coderegel. Telt alleen als die regel in HEAD staat. Alleen toevoegen na akkoord van de eigenaar; leegmaken bij de volgende PR.",
-  "declaredSinks": [
-    {"file": "dist/BBQ_bereidingsplanner_MEATER_v4.html", "kind": "navigation", "line": "const framed=window.parent!==window;window.open(target,framed?'_blank':'_self',framed?'noopener':'');", "since": "5.17.0", "reason": "Ophalen uit Familie Planner: alleen na een klik naar <ingesteld http(s)-adres>/#/naar-bbq; akkoord eigenaar 2026-12-07"}
-  ],
+  "declaredSinks": [],
   "$commentDeclaredStorageLines": "v5.5: nieuwe opslagregels die letterlijk zo in de code staan (bestand + getrimde regel). Alleen toevoegen; leegmaken bij de volgende PR.",
   "declaredStorageLines": [],
   "$commentReplacedStorageLines": "v5.9: een bestaande opslagregel mag alleen worden vervangen door een letterlijk gedeclareerde opvolger (paar from/to, beide moeten in de diff voorkomen). Hier: alleen de foutafhandeling van de reservekopie (window.alert -> melding in de pagina); sleutel BACKUP, waarde en moment van schrijven blijven gelijk. Leegmaken bij de volgende PR.",

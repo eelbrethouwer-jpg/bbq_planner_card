@@ -360,8 +360,9 @@ window.initBBQV5=function(b){
     const parts=[];
     if(live){
       const trend=b.getTrend(d);
+      // v5.17.1: the rise is the core temperature (from the ETA module), not the ambient; label it so it is not read as an ambient trend.
+      parts.push(trend?.ok?'Kern '+(trend.slope>=0?'+':'')+escape(temp(trend.slope))+' °C/min':'kernstijging volgt');
       parts.push('Omgeving '+(p.ambient==null?'—':escape(temp(p.ambient,0))+' °C'));
-      parts.push(trend?.ok?(trend.slope>=0?'+':'')+escape(temp(trend.slope))+' °C/min':'stijging volgt');
     }else{
       const g=d.manual&&d.manual.grill;
       // v5.8: one optional kamado temperature typed by the user; the plan stays as it is.

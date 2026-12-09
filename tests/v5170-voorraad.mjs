@@ -50,7 +50,7 @@ async function open(browser,{hash='',width=390,pantry=OLD,extra={}}={}){
   page.on('dialog',d=>{dialogs.push(d.message());d.dismiss();});
   page.on('request',r=>{const u=r.url();if(!u.startsWith(origin)&&!u.startsWith('data:')&&!u.startsWith('blob:'))foreign.push(u);});
   await context.route(u=>!String(u).startsWith(origin),r=>r.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>fixture</title>'}));
-  await page.goto(origin+'/dist/BBQ_bereidingsplanner_MEATER_v4.html?v=5.17.0'+hash,{waitUntil:'load'});
+  await page.goto(origin+'/dist/BBQ_bereidingsplanner_MEATER_v4.html?v=5.17.1'+hash,{waitUntil:'load'});
   await page.locator('#v5-root').waitFor();
   return {context,page,errors,dialogs,foreign};
 }

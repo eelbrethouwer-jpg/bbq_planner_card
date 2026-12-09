@@ -2,6 +2,9 @@
 
 Dit is het **enige actieve projectstatus- en overdrachtsdocument** voor de regisseur (Claude in de chat) en de bouwer (Claude Code). Historische feiten hieronder zijn gedateerd; controleer vóór iedere nieuwe opdracht de actuele GitHub-repository, releases, PR's, CI en broncode.
 
+## 9 december 2026 — draft-PR v5.17.1: stijging op de Live-kaart heet "Kern"
+- Branch `claude/project-thread-vw2xzx` vanaf `main` @ `7d75aaebe906bbaf55a708ce644df4f40688d309` (merge PR #69, v5.17.0). Melding van de eigenaar: de Live-kaart toonde "+1,1 °C/min" bij de omgeving terwijl die gelijk bleef. Oorzaak: het getal is de kernstijging, maar stond zonder label direct na "Omgeving". Nu `Kern +1,1 °C/min · Omgeving 121 °C`. Alleen tekst, geen opslagwijziging. `RELEASE_v5.17.1.md` bevat bewust **geen** goedkeuringsregel. Nog geen review en geen releaseakkoord.
+
 ## 6 december 2026 — draft-PR v5.17.0: voorraad zoals in de Familie Planner
 - Branch `claude/project-thread-eogulo` vanaf `main` @ `35cfcc0b7c40716360901dd8f48cb529e0fb2939` (merge PR #68; v5.16.0 gepubliceerd). Bewaarplaatsen, categorieën (nieuw: Kruiden & rubs), −/＋ per product en **🔄 Ophalen uit Familie Planner** (Familie Planner leidend; hoort bij de Familie Planner-PR voor `#/naar-bbq`). Geen nieuwe opslagsleutel; optionele velden `v46Pantry[].loc`, `v46Pantry[].cat` en `v517FamilyUrl`. Uitzondering voor de navigatie naar de Familie Planner in `.github/publication-guard.json` (`declaredSinks`) na akkoord van de eigenaar (7 december 2026). Releaseakkoord van de eigenaar; `RELEASE_v5.17.0.md` bevat de goedkeuringsregel, mergen publiceert. Geen review door de regisseur.
 

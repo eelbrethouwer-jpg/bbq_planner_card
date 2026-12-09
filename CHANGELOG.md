@@ -2,6 +2,11 @@
 
 > Actueel gepubliceerd: [v5.6.0](https://github.com/eelbrethouwer-jpg/bbq_planner_card/releases/tag/v5.6.0) (17 november 2026). Een open PR is nog geen gepubliceerde versie.
 
+## v5.17.1 — Live-kaart: stijging heet "Kern", niet meer naast de omgeving (draft-PR, niet gepubliceerd)
+- `cardSlots` in `dist/bbq-v5.js`: de helling uit `getTrend` (kernstijging van de ETA-module) staat nu als `Kern +x °C/min` vóór `Omgeving y °C`; zonder trend "kernstijging volgt". Voorheen stond het kale getal direct na de omgeving en las het als een omgevingstrend.
+- Geen wijziging van berekening, opslag, `engine/`, `v6/` of HA-berichttypen. Versie 5.17.1 in de runtimebestanden en tests.
+- Test: `tests/v530-live-card.mjs` controleert de nieuwe volgorde en het label.
+
 ## v5.17.0 — Voorraad zoals in de Familie Planner, kruiden en ophalen
 - `v46PantryClean` geeft per product ook `loc` (bewaarplaats) en `cat` (categorie); terugval voor oude data: `voorraadkast` en `v517Guess(name)`. Opslag wordt bij laden niet herschreven.
 - `v46PantryRender`: bewaarplaats-chips met aantallen (`data-v517-loc`), groepen per categorie, −/＋ (`data-v517-step`; g/ml per 100, anders per 1; bij 0 weg) en ✕ (`data-v46-stock-remove`, zoals voorheen). Toevoegen met `v517-pantry-loc` en `v517-pantry-cat`; samenvoegen per naam + eenheid + plaats.

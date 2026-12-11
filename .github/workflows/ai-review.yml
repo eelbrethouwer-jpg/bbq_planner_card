@@ -1,0 +1,52 @@
+name: AI-review-agent
+
+# Advies-agent. Draait ALLEEN na het label "ai-review" (door een medewerker met schrijfrechten)
+# of handmatig. Niet bij elke push, om kosten te beperken. Zonder secret ANTHROPIC_API_KEY doet
+# de job niets. Zie docs/AI_REVIEW_AGENT.md.
+on:
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "Nummer van de PR (alleen PR's uit deze repository)"
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: ai-review-${{ github.event.pull_request.number || inputs.pr_number }}
+  cancel-in-progress: false
+
+jobs:
+  review:
+    # Geen forks: pull_request (niet pull_request_target) geeft forks geen secrets, en dit filter sluit ze ook uit.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.label.name == 'ai-review' &&
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+      checks: read
+    steps:
+      # Regels en script komen uit de base-commit, niet uit de PR: een PR kan zijn eigen toetsregels niet aanpassen.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Review plaatsen
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+          AI_REVIEW_MODEL: ${{ vars.AI_REVIEW_MODEL }}
+        run: node scripts/ai-review.mjs
+      - name: Label weghalen zodat opnieuw labelen opnieuw draait
+        if: always() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: gh api -X DELETE "repos/${{ github.repository }}/issues/${PR_NUMBER}/labels/ai-review" || true

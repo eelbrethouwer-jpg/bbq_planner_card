@@ -42,7 +42,7 @@ function boot(opts){
   const slot=(id,key)=>$('[data-v5-dishcard="'+id+'"] [data-v5-slot="'+key+'"]');
   const tick=()=>{w.__intervals[1000].forEach(fn=>fn());};
   const tick30=()=>{w.__intervals[30000].forEach(fn=>fn());};
-  const sensor=v=>({state:String(v),last_updated:new w.Date(w.__testNow-2000).toISOString()});
+  const sensor=v=>({state:String(v),last_updated:new w.Date(w.__testNow-2000).toISOString(),attributes:{unit_of_measurement:'°C'}});
   const idle=(core,ambient)=>({internal:sensor(core),ambient:sensor(ambient),target:sensor('unavailable'),status:sensor('unavailable'),
     cooking:sensor('off'),peak:sensor('unavailable'),remaining:sensor('unavailable'),elapsed:sensor('unavailable')});
   const ribeyeOnGrill=()=>{
@@ -215,7 +215,7 @@ const clock=t=>new Date(t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-
         return {[P+'interne_temperatuur']:[{s:'9.5',lu:1794844500.25},{s:'unavailable',lu:1794844530},{s:'10.4',lu:1794844560}],[P+'omgevingstemperatuur']:[{s:'121',lu:1794844500}]};},
       subscribeMessage:async()=>()=>{}
     };
-    const states={[P+'interne_temperatuur']:{state:'10.4',last_updated:'2026-11-16T15:56:00Z'},[P+'omgevingstemperatuur']:{state:'121',last_updated:'2026-11-16T15:56:00Z'}};
+    const states={[P+'interne_temperatuur']:{state:'10.4',last_updated:'2026-11-16T15:56:00Z',attributes:{unit_of_measurement:'°C'}},[P+'omgevingstemperatuur']:{state:'121',last_updated:'2026-11-16T15:56:00Z',attributes:{unit_of_measurement:'°C'}}};
     // Review PR #44, finding 4: planner ready before HA states are known → no call yet, but retried later.
     card.hass={states:{},connection};
     card._onMsg({origin:w.location.origin,source:card._iframe.contentWindow,data:{__bbq:'bbq-child-ready-v1'}});

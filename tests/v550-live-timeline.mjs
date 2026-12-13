@@ -22,7 +22,7 @@ const card=document.createElement('bbq-planner-meater-card');document.body.appen
 // FIXTURE: HA keeps last_updated when a value does not change (as HA does). extra = optional fields (last_reported).
 window.__set=(probe,values,extra={})=>{
   const t=new Date(Date.now()-2000).toISOString(),s={...window.__states};
-  for(const [k,v] of Object.entries(values)){const id=IDS[probe]+k,old=s[id];s[id]={state:String(v),last_updated:old&&old.state===String(v)?old.last_updated:t,...(extra[k]||{})};}
+  for(const [k,v] of Object.entries(values)){const id=IDS[probe]+k,old=s[id];s[id]={state:String(v),last_updated:old&&old.state===String(v)?old.last_updated:t,attributes:{unit_of_measurement:'°C'},...(extra[k]||{})};}
   window.__states=s;card.hass=hass();
 };
 window.__hass=()=>{card.hass=hass();};

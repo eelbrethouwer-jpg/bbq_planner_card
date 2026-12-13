@@ -125,10 +125,22 @@ await check('thermometerwissel: zelfde kern; TOEGESTAAN VERSCHIL: de agent verza
   assert.equal((await w.app()).core, 51); assert.equal(w.agent().core, 51);
   assert.equal(w.agent().level, 'collecting'); assert.equal(w.agent().readyAt, null);
 });
-await check('°F: de agent rekent om. BEKEND GEBREK APP: de kaart stuurt geen eenheid mee en de app leest °F als °C', dish(), async w => {
+await check('°F: kaart en agent rekenen om; de app toont dezelfde °C-waarde', dish(), async w => {
   await w.feed(1, reading('pro', 100, 248, START + MIN, {unit: '°F'}));
-  assert.equal((await w.app()).core, 100, 'faalt zodra de app de eenheid controleert: pas dan deze test aan');
+  assert.equal((await w.app()).core, 37.8);
   assert.ok(Math.abs(w.agent().core - 37.7778) < 0.001);
+});
+await check('°F boven het doel: 149 °F is 65 °C, niet 149', dish(), async w => {
+  await w.feed(1, reading('pro', 100, 248, START + MIN, {unit: '°F'}));
+  await w.feed(2, reading('pro', 140, 248, START + 2 * MIN, {unit: '°F'}));
+  const app = await w.app();
+  assert.equal(app.core, 60); assert.notEqual(app.state, 'reached');
+});
+await check('onbekende of ontbrekende eenheid: geen waarde in app en agent', dish(), async w => {
+  for (const [minute, unit] of [[1, 'K'], [2, null]]) {
+    await w.feed(minute, reading('pro', 70, 118, START + minute * MIN, {unit}));
+    assert.equal((await w.app()).core, null, String(unit)); assert.equal(w.agent().core, null, String(unit));
+  }
 });
 await check('alleen een attribuutwijziging: TOEGESTAAN VERSCHIL: de agent meldt niets, de app ziet last_changed niet', dish(), async w => {
   const at = START + 2 * MIN;

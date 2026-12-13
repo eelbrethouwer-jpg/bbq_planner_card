@@ -13,6 +13,15 @@
     status:'kookstatus',cooking:'kookt',peak:'piektemperatuur',
     remaining:'resterende_tijd',elapsed:'tijd_verstreken'
   };
+  /* De planner rekent in °C. Temperaturen gaan alleen door met een bekende eenheid; °F wordt omgerekend. Een
+     andere of ontbrekende eenheid geeft geen waarde. Niet-numerieke toestanden blijven zoals ze zijn. */
+  const TEMPERATURES=new Set(['internal','ambient','target','peak']);
+  function inCelsius(state,unit){
+    if(state===null||state===undefined||String(state).trim()===''||!Number.isFinite(Number(state)))return state;
+    if(unit==='°C')return state;
+    if(unit==='°F')return String(Math.round((Number(state)-32)*5/9*10)/10);
+    return 'unavailable';
+  }
   /* Per-user persistent cookbook via Home Assistant frontend user-data WebSocket commands.
      HA authentication is inherited from the existing hass connection; no secret is sent to the iframe. */
   const COOKBOOK_KEY='bbq_planner_cookbook_v1';
@@ -260,7 +269,7 @@
         for(const [field,suffix] of Object.entries(SUFFIXES)){
           const item=this._hass.states[prefix+suffix];
           // last_reported (HA >= 2024.3) is only forwarded when the frontend provides it; today's hass.states does not.
-          result[field]=item?{state:offline?'unavailable':item.state,last_updated:item.last_updated,
+          result[field]=item?{state:offline?'unavailable':TEMPERATURES.has(field)?inCelsius(item.state,item.attributes?.unit_of_measurement):item.state,last_updated:item.last_updated,
             ...(typeof item.last_reported==='string'&&item.last_reported?{last_reported:item.last_reported}:{})}:null;
         }
         probes[name]=result;
@@ -307,7 +316,8 @@
         for(const id of ids){
           const rows=Array.isArray(response?.[id])?response[id].slice(-2000):[];
           for(const row of rows){
-            const t=Math.round(Number(row?.lu)*1000),v=Number(row?.s);
+            // De historie komt zonder attributen: de eenheid van de huidige toestand geldt.
+            const t=Math.round(Number(row?.lu)*1000),v=Number(inCelsius(row?.s,states[id].attributes?.unit_of_measurement));
             if(Number.isFinite(t)&&t>0&&Number.isFinite(v))probes[field[id][0]][field[id][1]].push([t,v]);
           }
         }

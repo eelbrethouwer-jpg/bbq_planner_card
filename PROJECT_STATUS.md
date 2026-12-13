@@ -1,4 +1,12 @@
 # PROJECT_STATUS — BBQ Planner
+<!-- pitmaster-herstel -->
+## Pitmaster Agent 0.1.1 — herstel na onafhankelijke review (13 december 2026)
+
+- **Gebouwd** op branch `claude/pitmaster-review-herstel` vanaf `main` `c895eed`: PITMASTER-01 t/m 05 (meting vóór de start, temperatuureenheid, verlaten sessies, thermometerwissel, ETA-invoer gelijk aan de app). Alleen `agent/pitmaster/` en tests; de app zelf is niet gewijzigd.
+- **Automatisch getest:** `node tests/pitmaster-herstel.mjs` 16/16 (vóór herstel 4/16, zie `docs/agents-evidence/`), `node tests/pitmaster-agent.mjs` 9/9, met verzonnen fixtures.
+- **Niet getest:** echte Home Assistant, echte MEATER, iPhone. Niet gemerged of gereleased.
+- **Vervolgpunt in de app:** de planner controleert de temperatuureenheid van de sensor zelf niet.
+
 
 Dit is het **enige actieve projectstatus- en overdrachtsdocument** voor de regisseur (Claude in de chat) en de bouwer (Claude Code). Historische feiten hieronder zijn gedateerd; controleer vóór iedere nieuwe opdracht de actuele GitHub-repository, releases, PR's, CI en broncode.
 

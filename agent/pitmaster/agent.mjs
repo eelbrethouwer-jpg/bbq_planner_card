@@ -2,7 +2,7 @@
    bestanden. Meldingen en het wijzigen van recepten of de planning vallen buiten zijn bevoegdheid. */
 import fs from 'node:fs';
 import path from 'node:path';
-import {activeDishes, assessDish, reading} from './assess.mjs';
+import {activeDishes, assessDish, celsius, reading} from './assess.mjs';
 
 export const PROBES = {pro: 'sensor.meater_probe_00e865be_', plus: 'sensor.meater_probe_c7dbf045_'};
 const MIN = 60000;
@@ -50,8 +50,8 @@ export class PitmasterAgent {
     let session, dishes, states;
     try {
       session = await this.reader.session();
-      dishes = activeDishes(session, this.clock());
-      const ids = [...new Set(dishes.map(d => this.probes[d.meater]).filter(Boolean))].map(p => p + 'interne_temperatuur');
+      dishes = activeDishes(session, this.clock(), this.timeZone);
+      const ids = [...new Set(dishes.map(d => this.probes[d.meater]).filter(Boolean))].flatMap(p => [p + 'interne_temperatuur', p + 'omgevingstemperatuur']);
       states = ids.length ? await this.reader.states(ids) : {};
     } catch (error) {
       /* Bij uitval geen oud advies laten staan. */
@@ -59,24 +59,43 @@ export class PitmasterAgent {
       throw error;
     }
     const now = this.clock();
-    const results = dishes.map(dish => this.#dish(session.plan, dish, dishes, states, now));
+    const created = String(session?.session?.created ?? '');
+    const results = dishes.map(dish => this.#dish(session.plan, created, dish, dishes, states, now));
+    this.state.current ??= {};
     for (const [key, entry] of Object.entries(this.state.dishes)) if (now - entry.seenAt > 36 * 60 * MIN) delete this.state.dishes[key];
+    for (const [base, key] of Object.entries(this.state.current)) if (!this.state.dishes[key]) delete this.state.current[base];
     writeJson(this.stateFile, this.state);
     return this.#status({status: results.length ? 'watching' : 'idle', sessionUpdatedAt: session?.updatedAt ?? null, dishes: results, accuracy: this.accuracy()});
   }
-  #dish(plan, dish, all, states, now) {
-    /* Een nieuwe keer op de BBQ is een nieuwe meetreeks. */
-    const key = `${dish.id}:${dish.startedAt}`;
+  #dish(plan, created, dish, all, states, now) {
+    /* Een meetreeks hoort bij één sessie, één keer op de BBQ en één thermometer. */
+    const prefix = this.probes[dish.meater], base = `${created}|${dish.id}:${dish.startedAt}`, key = `${base}|${prefix ?? ''}`;
     const entry = this.state.dishes[key] ??= {points: [], first: null, done: false, seenAt: now};
     entry.seenAt = now;
-    const prefix = this.probes[dish.meater];
+    const previous = (this.state.current ??= {})[base];
+    if (previous && previous !== key) entry.switched = true;
+    this.state.current[base] = key;
     const unique = prefix && all.filter(d => d.meater === dish.meater).length === 1;
-    const live = unique ? reading(states[prefix + 'interne_temperatuur'], now) : {core: null, reason: prefix ? 'Thermometer aan meer gerechten gekoppeld' : 'Geen thermometer gekoppeld'};
-    if (live.core !== null && live.at >= Number(dish.startedAt) - MIN && live.at > (entry.points.at(-1)?.t ?? 0)) {
-      entry.points.push({t: live.at, core: live.core});
-      entry.points = entry.points.slice(-2000);
+    let live = unique ? reading(states[prefix + 'interne_temperatuur'], now) : {core: null, reason: prefix ? 'Thermometer aan meer gerechten gekoppeld' : 'Geen thermometer gekoppeld'};
+    /* Geen waarde die al bestond vóór deze keer op de BBQ, ook niet als HA haar opnieuw meldt. */
+    if (live.core !== null && !(live.changed >= Number(dish.startedAt))) live = {core: null, reason: 'Nog geen nieuwe meting sinds de start'};
+    const target = Number(dish.core) > 0 ? Number(dish.core) : null;
+    if (live.core !== null) {
+      const last = entry.points.at(-1);
+      if (last && live.core >= last.core - 10) entry.ended = null;
+      else if (last && entry.done && target !== null && live.core < target - 15) entry.ended = 'finished';
+      else if (last && !entry.done && live.core <= last.core - 25) entry.ended = 'interrupted';
+      if (!entry.ended) this.#sample(entry, live, states[prefix + 'omgevingstemperatuur'], Number(dish.startedAt), now);
+    }
+    if (entry.ended) {
+      const result = assessDish({plan, dish, points: [], live: {core: null}, now, timeZone: this.timeZone, toleranceMin: this.toleranceMin});
+      Object.assign(result, {level: entry.ended, readyAt: null, cookEnd: null, diffMin: null, advice: null,
+        note: entry.ended === 'finished' ? 'Bereiding klaar; de thermometer is niet meer aan dit gerecht gekoppeld' : 'Meetreeks onderbroken: de temperatuur daalde plotseling'});
+      return result;
     }
     const result = assessDish({plan, dish, points: unique ? entry.points : [], live, now, timeZone: this.timeZone, toleranceMin: this.toleranceMin});
+    if (entry.switched && result.readyAt === null && result.level !== 'reached') result.note = 'Thermometer gewisseld; er worden opnieuw meetpunten verzameld';
+    else entry.switched = false;
     /* Nauwkeurigheid: eerste eigen schatting tegenover het moment waarop de richtkern echt bereikt werd. */
     if (result.cookEnd !== null && !entry.first) entry.first = {at: now, cookEnd: result.cookEnd};
     if (result.level === 'reached' && !entry.done) {
@@ -87,6 +106,18 @@ export class PitmasterAgent {
       }
     }
     return result;
+  }
+  /* Zelfde meetpunten als de app: tijdstip van de laatste verandering van kern of omgeving, maximaal 480. */
+  #sample(entry, live, ambientState, startedAt, now) {
+    const changed = Date.parse(ambientState?.last_updated ?? '');
+    const usable = Number.isFinite(changed) && changed >= startedAt && changed <= now + MIN;
+    const ambient = usable ? celsius(ambientState).value : null;
+    const t = ambient === null ? live.changed : Math.max(live.changed, changed);
+    const last = entry.points.at(-1);
+    if (last && t < last.t) return;
+    if (last && t === last.t) Object.assign(last, {core: live.core, ambient});
+    else entry.points.push({t, core: live.core, ambient});
+    entry.points = entry.points.slice(-480);
   }
   accuracy() {
     const h = this.state.history;

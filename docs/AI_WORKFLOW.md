@@ -1,6 +1,6 @@
 # AI-samenwerking — BBQ Planner
 
-Dit proces verbindt Claude als regisseur en reviewer (in de chat op claude.ai), Claude Code als bouwer, GitHub als bron van waarheid en de gebruiker als eigenaar. Sinds 17 november 2026 doet ChatGPT niet meer mee. Dit document geeft werkinstructies: het is **geen bewijs** dat een review al is uitgevoerd.
+Dit proces verbindt Claude als regisseur en reviewer (in de chat op claude.ai), Claude Code als bouwer, GitHub als bron van waarheid en de gebruiker als eigenaar. Sinds 13 december 2026 geldt het **Agentprogramma 2027** uit [AGENTS.md](../AGENTS.md): ChatGPT is architect, regisseur en onafhankelijke reviewer, Claude Code hoofdontwikkelaar, Codex reserve; niet-kritieke merges mogen zelfstandig, publiceren blijft eigenaarsakkoord. Waar dit document afwijkt, gaat AGENTS.md voor. Dit document geeft werkinstructies: het is **geen bewijs** dat een review al is uitgevoerd.
 
 ## Bronnen: altijd live controleren
 1. Lees de actuele `main` en de SHA, de nieuwste gepubliceerde release/tag, open PR's, Actions-runs en de relevante bronbestanden.

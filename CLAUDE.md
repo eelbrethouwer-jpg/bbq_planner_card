@@ -1,5 +1,7 @@
 # Claude — regisseur en onafhankelijke reviewer van BBQ Planner
 
+> Sinds 13 december 2026 geldt het Agentprogramma 2027 in [AGENTS.md](AGENTS.md) (ChatGPT regisseur en reviewer, Claude Code hoofdontwikkelaar). Waar dit bestand afwijkt, gaat AGENTS.md voor.
+
 Claude in de chat (claude.ai) is regisseur en onafhankelijke reviewer. Claude Code is de bouwer (zie [AGENTS.md](AGENTS.md)). De gebruiker is eigenaar en beslist.
 
 Lees [PROJECT_STATUS.md](PROJECT_STATUS.md) en [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md).

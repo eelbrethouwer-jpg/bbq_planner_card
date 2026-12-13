@@ -16,7 +16,7 @@ const session = {version: 1, updatedAt: START, plan: {dateMode: 'manual', date: 
 let now = START, core = 20, unavailable = false, offline = false;
 const reader = {
   async session() { if (offline) throw Error('Geen verbinding'); return session; },
-  async states() { return {[ENTITY]: {state: unavailable ? 'unavailable' : String(core), last_updated: new Date(now).toISOString(), attributes: {unit_of_measurement: '°C'}}}; }
+  async states() { return {[ENTITY]: {state: unavailable ? 'unavailable' : String(core), last_changed: new Date(now).toISOString(), last_updated: new Date(now).toISOString(), attributes: {unit_of_measurement: '°C'}}}; }
 };
 const make = () => new PitmasterAgent({reader, stateDir: dir, clock: () => now});
 let count = 0;

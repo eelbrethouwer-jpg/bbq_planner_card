@@ -1,0 +1,9 @@
+FOUT  PITMASTER-01 alleen een attribuutwijziging na de start meldt geen bereikt doel — Expected values to be strictly equal:
+FOUT  PITMASTER-01 de beoordeling zelf weigert een waarde van vóór de start en een niet-lopende bereiding — Expected "actual" to be strictly unequal to:
+FOUT  PITMASTER-03 een als inactief gemarkeerde sessie wordt niet gevolgd, ook met cooking — Expected values to be strictly equal:
+FOUT  PITMASTER-03 veel langer dan gepland is onzeker: zichtbaar, zonder advies — Cannot read properties of undefined (reading 'level')
+FOUT  PITMASTER-03 na een temperatuurval herleeft de oude reeks niet vanzelf; opnieuw koppelen begint nieuw — Expected values to be strictly equal:
+FOUT  PITMASTER-04 Plus → Pro → Plus: de derde koppeling begint nieuw, ook na een herstart — Expected values to be strictly equal:
+ok    PITMASTER-04 opslag van versie 0.1.1 wordt zonder verlies overgenomen
+
+1/7 herstelcontroles geslaagd

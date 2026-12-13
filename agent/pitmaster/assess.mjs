@@ -27,9 +27,10 @@ export function serveAt(plan, dish, now, timeZone) {
   return zonedTime(date, slot, timeZone) ?? main;
 }
 
-/* Een bereiding geldt niet meer als de app haar heeft afgesloten, de serveerdag ruim voorbij is of ze veel
-   langer duurt dan gepland. Lange low-and-slow blijft gevolgd: de grens groeit mee met de kooktijd. */
-function abandoned(plan, dish, now, timeZone) {
+/* Onzeker is een bereiding die veel langer duurt dan gepland of waarvan de serveerdag ruim voorbij is. Dat is
+   geen bewijs dat ze gestopt is: ze blijft zichtbaar, maar zonder advies. Lange low-and-slow valt erbuiten omdat
+   de grens meegroeit met de kooktijd. */
+export function overdue(plan, dish, now, timeZone = 'Europe/Amsterdam') {
   const cook = minutes(dish.cook);
   if (now - Number(dish.startedAt) > (cook ? Math.max(2 * cook, cook + 360) : 720) * MIN) return true;
   const serve = plan?.dateMode === 'auto' ? null : serveAt(plan ?? {}, dish, now, timeZone);
@@ -37,10 +38,10 @@ function abandoned(plan, dish, now, timeZone) {
 }
 
 export function activeDishes(session, now, timeZone = 'Europe/Amsterdam') {
-  if (session?.session?.stage === 'finished') return [];
+  /* De app zegt zelf of de sessie nog loopt. */
+  if (session?.session?.stage === 'finished' || session?.session?.active === false) return [];
   const dishes = Array.isArray(session?.plan?.dishes) ? session.plan.dishes : [];
-  return dishes.filter(d => d && d.phase === 'cooking' && Number(d.startedAt) > now - 36 * 60 * MIN && Number(d.startedAt) <= now + MIN
-    && !abandoned(session.plan, d, now, timeZone));
+  return dishes.filter(d => d && d.phase === 'cooking' && Number(d.startedAt) > now - 36 * 60 * MIN && Number(d.startedAt) <= now + MIN);
 }
 
 /* De eenheid komt van de sensor. Alleen °C en °F; al het andere levert geen waarde op. */
@@ -54,14 +55,16 @@ export function celsius(state) {
 }
 
 /* Eén meting van een probe. Verouderd, onbeschikbaar of onzin levert geen waarde op (nooit 0).
-   at = laatst gemeld (versheid), changed = moment waarop deze waarde ontstond. */
+   at = laatst gemeld (versheid), changed = moment waarop de waarde zelf veranderde (last_changed). last_updated
+   telt daarvoor niet: dat verschuift ook als alleen een attribuut wijzigt. Zonder last_changed is changed onbekend. */
 export function reading(state, now) {
   if (!state) return {core: null, reason: 'Sensor niet gevonden'};
   const {value: core, reason} = celsius(state);
   if (core === null) return {core: null, reason};
   if (core < 0 || core > 120) return {core: null, reason: 'Meetwaarde buiten bereik'};
-  const at = Date.parse(state.last_reported || state.last_updated || ''), changed = Date.parse(state.last_updated || state.last_reported || '');
-  if (!Number.isFinite(at) || !Number.isFinite(changed) || at > now + MIN) return {core: null, reason: 'Sensor zonder geldig tijdstip'};
+  const at = Date.parse(state.last_reported || state.last_updated || ''), since = Date.parse(state.last_changed || '');
+  const changed = Number.isFinite(since) ? since : null;
+  if (!Number.isFinite(at) || at > now + MIN) return {core: null, reason: 'Sensor zonder geldig tijdstip'};
   if (now - at > FRESH_MS) return {core: null, reason: 'Meting ouder dan 5 minuten', at};
   return {core, at, changed};
 }
@@ -82,6 +85,10 @@ export function phaseTargets(dish) {
 }
 
 export function assessDish({plan, dish, points, live, now, timeZone = 'Europe/Amsterdam', toleranceMin = 10}) {
+  /* Geldigheid voor deze bereiding wordt hier beslist, ongeacht wie aanroept. */
+  const started = Number(dish.startedAt);
+  if ((dish.phase && dish.phase !== 'cooking') || !(started > 0)) live = {core: null, reason: 'Geen lopende bereiding'};
+  else if (live?.core != null && !(live.changed >= started)) live = {core: null, reason: 'Nog geen nieuwe meting sinds de start'};
   const goal = Number(dish.core), target = Number.isFinite(goal) && goal > 0 ? goal : null;
   const timed = ['combo', 'directindirect'].includes(dish.method);
   const active = dish.cookActive != null ? minutes(dish.cookActive) : minutes(dish.cook);
@@ -96,6 +103,11 @@ export function assessDish({plan, dish, points, live, now, timeZone = 'Europe/Am
   const measured = live?.core != null;
   const out = {id: String(dish.id), name: String(dish.name ?? '').slice(0, 60), target, core: measured ? live.core : null,
     serveAt: serve, readyAt: null, cookEnd: null, diffMin: null, source: est.source, level: 'no_data', advice: null};
+  if (overdue(plan, dish, now, timeZone)) {
+    out.level = 'uncertain';
+    out.note = 'Duurt veel langer dan gepland; controleer in de app of deze bereiding nog loopt';
+    return out;
+  }
   if (measured && target !== null && live.core >= target) {
     out.level = 'reached';
     out.advice = 'Richtkern bereikt volgens de thermometer. Controleer zelf de gaarheid.';

@@ -11,7 +11,7 @@ import {estimate} from '../engine/eta.mjs';
 const {activeDishes, reading, serveAt, zonedTime} = assess;
 const MIN = 60000, HOUR = 60 * MIN, START = Date.parse('2026-06-13T14:03:00Z');
 const iso = t => new Date(t).toISOString();
-const C = (value, at, unit = '°C', reported = at) => ({state: String(value), last_updated: iso(at), last_reported: iso(reported), attributes: unit === null ? {} : {unit_of_measurement: unit}});
+const C = (value, at, unit = '°C', reported = at) => ({state: String(value), last_changed: iso(at), last_updated: iso(at), last_reported: iso(reported), attributes: unit === null ? {} : {unit_of_measurement: unit}});
 const PRO = PROBES.pro + 'interne_temperatuur', PLUS = PROBES.plus + 'interne_temperatuur';
 const dish = (extra = {}) => ({id: 1, name: 'Fixture', phase: 'cooking', startedAt: START, core: '65', cook: 120, rest: 10, meater: 'pro', grill: 120, method: 'indirect', ...extra});
 const sessionOf = (dishes, extra = {}) => ({version: 1, updatedAt: START, plan: {dateMode: 'manual', date: '2026-06-13', mealTime: '20:00', dishes}, session: {active: true, stage: 'live', created: iso(START - HOUR)}, ...extra});
@@ -73,12 +73,14 @@ await check('PITMASTER-02 eenhedenverwisseling meldt geen bereikt doel en een re
 });
 await check('PITMASTER-03 lange bereiding blijft gevolgd; verlaten of afgeronde sessies niet', () => {
   const long = dish({cook: 720, core: '93'});
-  assert.equal(activeDishes(sessionOf([long]), START + 16 * HOUR).length, 0, 'serveertijd 20:00 is dan ruim 12 uur voorbij');
+  assert.equal(assess.overdue(sessionOf([long]).plan, long, START + 16 * HOUR), true, 'serveertijd 20:00 is dan ruim 12 uur voorbij');
   const overnight = sessionOf([long]); overnight.plan.date = '2026-06-14';
-  assert.equal(activeDishes(overnight, START + 16 * HOUR).length, 1, 'lange bereiding met serveren morgen');
+  assert.equal(assess.overdue(overnight.plan, long, START + 16 * HOUR), false, 'lange bereiding met serveren morgen');
   const forgotten = sessionOf([dish()]); forgotten.plan.dateMode = 'auto';
-  assert.equal(activeDishes(forgotten, START + 5 * HOUR).length, 1);
-  assert.equal(activeDishes(forgotten, START + 25 * HOUR).length, 0, 'vergeten sessie');
+  assert.equal(assess.overdue(forgotten.plan, dish(), START + 5 * HOUR), false);
+  /* Herreview: een overschrijding is een onzekerheid, geen bewijs van stoppen. */
+  assert.equal(activeDishes(forgotten, START + 25 * HOUR).length, 1);
+  assert.equal(assess.overdue(forgotten.plan, dish(), START + 25 * HOUR), true, 'vergeten sessie');
   assert.equal(activeDishes(sessionOf([dish()], {session: {active: false, stage: 'finished', created: ''}}), START + HOUR).length, 0);
   for (const phase of ['waiting', 'resting', 'done']) assert.equal(activeDishes(sessionOf([dish({phase})]), START + HOUR).length, 0, phase);
 });
@@ -115,7 +117,8 @@ await check('PITMASTER-04 thermometerwissel: aparte reeksen en zichtbare melding
   w.agent = w.make();
   w.session.plan.dishes[0].meater = 'plus';
   w.now = START + 32 * MIN; w.states[PLUS] = C(52, w.now); await w.tick();
-  assert.deepEqual(lengths(), [1, 31]);
+  /* Herreview: terugwisselen is een nieuwe koppeling; de oude reeks wordt niet hervat. */
+  assert.deepEqual(lengths(), [1, 1, 30]);
 });
 await check('PITMASTER-04 twee gerechten op één probe en een ontbrekende probe geven geen waarde', async () => {
   const w = rig(sessionOf([dish(), dish({id: 2, name: 'Twee'})]), {[PRO]: C(70, START + MIN)});

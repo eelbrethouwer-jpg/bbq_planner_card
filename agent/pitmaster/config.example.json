@@ -1,0 +1,5 @@
+{
+  "haUrl": "http://homeassistant.local:8123",
+  "stateDir": "./output",
+  "toleranceMin": 10
+}

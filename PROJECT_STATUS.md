@@ -2,6 +2,9 @@
 
 Dit is het **enige actieve projectstatus- en overdrachtsdocument** voor de regisseur (Claude in de chat) en de bouwer (Claude Code). Historische feiten hieronder zijn gedateerd; controleer vóór iedere nieuwe opdracht de actuele GitHub-repository, releases, PR's, CI en broncode.
 
+## 13 december 2026 — draft-PR Pitmaster Agent 0.1: sessiewachter (alleen lezen)
+- Branch `claude/pitmaster-agent-v01` vanaf `main` @ `831466aecfa26bed63216c184edd79d07a512e23`. Alleen nieuwe bestanden in `agent/pitmaster/` en `tests/pitmaster-agent.mjs`; app, `dist/`, opslag, versie en workflows ongewijzigd. Gebruikt `engine/eta.mjs`, leest via WebSocket alleen `get_states` en het sessiedocument. Niet getest tegen echte Home Assistant of MEATER. Niet gepubliceerd.
+
 ## 9 december 2026 — draft-PR v5.18.0: dezelfde bereiding op meerdere apparaten
 - Branch `claude/project-thread-4s4ic3` vanaf `main` @ `7d75aaebe906bbaf55a708ce644df4f40688d309` (merge PR #69, v5.17.0 gepubliceerd). Vraag van de eigenaar: dezelfde bereiding zien op twee apparaten. Synchronisatie via het HA-gebruikersdocument `bbq_planner_session_v1` (alleen in de HA-kaart, zelfde HA-account), laatste wijziging wint; meldingsinstellingen, scherm en scroll blijven per apparaat. Nieuwe lokale sleutel `bbq-v518-sync-v1` en vier berichttypen, gedeclareerd in `.github/publication-guard.json`. Releaseakkoord van de eigenaar op 9 december 2026 (19:20); `RELEASE_v5.18.0.md` bevat de goedkeuringsregel, mergen publiceert. Geen review door de regisseur. Niet getest op echte apparaten of in de echte HA-app.
 

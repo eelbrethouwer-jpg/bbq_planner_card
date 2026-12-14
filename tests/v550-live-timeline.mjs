@@ -216,8 +216,9 @@ try{
     // a) no last_reported (today's HA frontend): unchanged for 6 min → "geen verandering sinds", value and estimate kept.
     await s.context.clock.runFor(6*60000);await s.page.waitForTimeout(100);
     let c=await core();
-    ok(/31,1 °C/.test(c)&&/Geen verandering sinds \d\d:\d\d/.test(c)&&!/● LIVE/.test(c),engineName+': unchanged value without last_reported: '+c);
-    ok(!/Laatste schatting/.test(await s.text('[data-v5-dishcard="'+id+'"] [data-v5-slot="eta"]')),engineName+': estimate does not expire while the sensor is available');
+    // PITMASTER-06 (ronde 6): > 5 min zonder verandering of last_reported = onzeker; geen meting, geen LIVE, geen advies.
+    ok(/Onzeker: de meting is ouder dan vijf minuten/.test(c)&&!/● LIVE/.test(c)&&!/31,1 °C[\s\S]*Geen verandering/.test(c),engineName+': unchanged value without last_reported is uncertain: '+c);
+    ok(/Laatste schatting/.test(await s.text('[data-v5-dishcard="'+id+'"] [data-v5-slot="eta"]')),engineName+': estimate gets the last-estimate label, not a fresh one');
     // b) FIXTURE last_reported (HA ≥ 2024.3 core attribute; only if a frontend ever provides it): fresh report → LIVE.
     const rep=await s.page.evaluate(()=>new Date(Date.now()-3000).toISOString()); // browser (fake) clock
     await s.set('pro',idle('31.1','121'),{interne_temperatuur:{last_reported:rep}});await s.page.waitForTimeout(100);
@@ -225,7 +226,7 @@ try{
     ok(/31,1 °C/.test(c)&&/● LIVE/.test(c),engineName+': fresh last_reported → LIVE although the value did not change: '+c);
     await s.context.clock.runFor(6*60000);await s.page.waitForTimeout(100);
     c=await core();
-    ok(!/31,1/.test(c)&&/Geen verse live MEATER-meting/.test(c),engineName+': last_reported 6 min old → stale, no value: '+c);
+    ok(!/31,1/.test(c)&&/(Geen verse live MEATER-meting|Onzeker: de meting is ouder dan vijf minuten)/.test(c),engineName+': last_reported 6 min old → stale, no value: '+c);
     // c) HA frontend disconnected → the card reports the probes unavailable → no value.
     await s.set('pro',idle('33.0','121'));await s.page.waitForTimeout(100);
     ok(/33,0 °C/.test(await core()),engineName+': new value');

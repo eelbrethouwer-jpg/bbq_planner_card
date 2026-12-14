@@ -15,6 +15,11 @@
 
 Dit is het **enige actieve projectstatus- en overdrachtsdocument** voor de regisseur (Claude in de chat) en de bouwer (Claude Code). Historische feiten hieronder zijn gedateerd; controleer vóór iedere nieuwe opdracht de actuele GitHub-repository, releases, PR's, CI en broncode.
 
+## 14 december 2026 (ronde 6) — PITMASTER-06 afgerond (branch `claude/pitmaster-herstel-6`)
+- Basis `claude/pitmaster-herstel-5` `133407a`. Duurzaam koppelmoment (`meaterSince`/`meaterSinceProbe`) in het gerecht en daarmee in het gesynchroniseerde sessiedocument; conservatieve migratie voor oudere gegevens; de agent leest hetzelfde koppelmoment. Meetmoment voor besluiten = `last_changed`/`last_reported` (nooit `last_updated`); >5 min zonder verversing = onzeker; recorderpunten gebruiken `lc`. Bewuste opslagaanvulling (twee optionele velden); de smoke-test voor het opgeslagen schema is daarop aangepast.
+- Gewijzigde bestaande tests (gedrag bewust veranderd, niet verzwakt): v522/v530/v540/v550 verwachtten dat een onveranderde waarde zonder `last_reported` als "Geen verandering sinds" bleef gelden; nu "Onzeker". Fixtures kregen een koppelmoment en metingen na de start.
+- Bekende keerzijde: lange stall zonder `last_reported` kan "Onzeker" tonen (zie RELEASE_v5.18.2.md).
+
 ## 14 december 2026 (ronde 5) — PITMASTER-06 en -07, releasekandidaat v5.18.2 (branch `claude/pitmaster-herstel-5`)
 - Basis: `claude/upbeat-noether-6ke2re` `68e844d`. **PITMASTER-06:** de app volgt de agent: een waarde die al bestond vóór de start of vóór het koppelen (meetmoment = `last_changed`, nooit `last_updated`) geeft geen "bereikt", geen schatting en geen gaarheidsadvies maar "Onzeker"; geschiedenispunten van vóór de start tellen niet mee in de ETA; de kaart stuurt `last_changed` mee. Koppelmoment wordt alleen in het paginageheugen bijgehouden (geen opslagwijziging). **PITMASTER-07:** historie wordt met de eenheid van het meetpunt zelf omgerekend (aanvraag nu met attributen), onbekend wordt weggelaten, `null`/leeg wordt nooit nul.
 - Tests: `pitmaster-app-integratie` 17/17 (3 nieuwe faalden op de oude code), `v540-eta-live` met 7 historiescenario's; bestaande fixtures sturen nu `last_changed` mee zoals echte HA. Regressiebewijs: `docs/agents-evidence/regressie-2026-12-14-herstel5.md`. `RELEASE_v5.18.2.md` zonder goedkeuringsregel: mergen publiceert niets.

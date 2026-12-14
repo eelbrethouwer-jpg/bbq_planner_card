@@ -103,8 +103,9 @@ const clock=t=>new Date(t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-
     // 6 min without a change is "geen verandering sinds", the estimate stays (same time, not stale, not the planning).
     w.__testNow=lastReading+6*60000+1000;tick();tick30();
     const time=first.match(/^Op tafel rond (\d\d:\d\d)/)[1];
-    assert.equal(eta().match(/^Op tafel rond (\d\d:\d\d)/)?.[1],time,'unchanged value: same estimate, not expired: '+eta());
-    assert.match(slot(ribeye.id,'core').textContent,/45,5 °C[\s\S]*Geen verandering sinds \d\d:\d\d/,'unchanged since, value kept');
+    // PITMASTER-06 (ronde 6): na > 5 min zonder verandering of last_reported is de waarde onzeker; de schatting krijgt een verouderd-label.
+    assert.match(eta(),/Laatste schatting \d\d:\d\d/,'unchanged > 5 min: estimate labelled as last estimate: '+eta());
+    assert.match(slot(ribeye.id,'core').textContent,/Onzeker: de meting is ouder dan vijf minuten/,'unchanged value is uncertain, not shown as a measurement');
     assert.doesNotMatch(slot(ribeye.id,'core').textContent,/● LIVE/,'an unchanged value is not labelled LIVE');
     // Review finding 2 of PR #43 (kept): the probe goes offline (HA: unavailable) → last estimate with a stale label,
     // never the planned end. Before v5.5 a missing update alone triggered this; now only an unavailable sensor does.
@@ -138,6 +139,8 @@ const clock=t=>new Date(t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-
   const {w,slot,idle,errors,ribeyeOnGrill}=t;
   try{
     const ribeye=ribeyeOnGrill();
+    // Zoals in het opgeslagen sessiedocument (PITMASTER-06): de thermometer is bij de start gekoppeld, met koppelmoment.
+    {const st=w.__v540Bridge.getState().dishes[0];st.meater='pro';st.meaterAuto=true;st.meaterSince=Number(st.startedAt)||START;st.meaterSinceProbe='pro';}
     w.__testNow=START+40*60000;
     const core=[],ambient=[];
     for(let i=0;i<=80;i++){const tt=START+i*30000;core.push([tt,Number(coreAt(i/2).toFixed(1))]);ambient.push([tt,i<2?14:121]);}
@@ -309,4 +312,24 @@ const clock=t=>new Date(t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-
     }finally{dom.window.close();}
   }
   console.log('PASS PITMASTER-07 HA card history: eigen eenheid per meetpunt, onbekend weggelaten, nooit 0 bij ontbrekende waarde ('+scenarios.length+' scenario\'s)');
+}
+
+// 8. PITMASTER-06: een recorderrij met alleen een attribuutwijziging heeft een nieuwe lu maar een oude lc; het meetpunt hoort bij lc.
+{
+  const code=fs.readFileSync('dist/bbq_planner_card.js','utf8').replace('import.meta.url','"https://planner.test.invalid/dist/bbq_planner_card.js"');
+  const dom=new JSDOM('<!doctype html><body></body>',{url:'https://planner.test.invalid/',runScripts:'dangerously',pretendToBeVisual:true});
+  const w=dom.window;
+  try{
+    w.eval(code);
+    const card=w.document.createElement('bbq-planner-meater-card');w.document.body.appendChild(card);card.setConfig({});
+    const sent=[];card._iframe={contentWindow:{postMessage:(m,o)=>sent.push({m,o})},style:{}};
+    const id='sensor.meater_probe_00e865be_interne_temperatuur',a={unit_of_measurement:'°C'};
+    const connection={sendMessagePromise:async m=>m.type==='history/history_during_period'?{[id]:[{s:'60',a,lu:1794844500},{s:'60',a,lu:1794845100,lc:1794844500},{s:'61',a,lu:1794845160}]}:{value:null},subscribeMessage:async()=>()=>{}};
+    card.hass={states:{[id]:{state:'61',last_updated:'2026-11-16T15:56:00Z',last_changed:'2026-11-16T15:56:00Z',attributes:a}},connection};
+    card._onMsg({origin:w.location.origin,source:card._iframe.contentWindow,data:{__bbq:'bbq-child-ready-v1'}});
+    await new Promise(r=>setTimeout(r,20));
+    const got=JSON.parse(JSON.stringify(sent.find(x=>x.m.__bbq==='bbq-ha-history-v1').m.probes.pro.internal));
+    assert.deepEqual(got.map(x=>x[0]),[1794844500000,1794844500000,1794845160000],'attribuutrij krijgt het meetmoment van lc, niet van lu');
+  }finally{dom.window.close();}
+  console.log('PASS PITMASTER-06 HA card history: meetmoment = last_changed (lc) wanneer die afwijkt van last_updated (lu)');
 }

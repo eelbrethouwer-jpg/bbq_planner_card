@@ -1177,7 +1177,7 @@ function initControls(){
    persist();renderOutputs();return;
   }
   const priorMethod=d.method;d[field.dataset.field]=field.value;
-  if(field.dataset.field==='meater')d.meaterAuto=false; // v5.5: a choice by the user is never changed automatically
+  if(field.dataset.field==='meater'){d.meaterAuto=false;d.meaterSince=Date.now();d.meaterSinceProbe=d.meater;} // v5.5: a choice by the user is never changed automatically
   if(field.dataset.field==='method'&&!['combo','directindirect'].includes(priorMethod)&&['combo','directindirect'].includes(d.method)&&!minutes(d.transitionMins)){d.transitionMins=15;d.phase2Temp=250;d.phase2Minutes=6;}
   persist();if(['mode','kamado','meater','category','method','grate','grate2'].includes(field.dataset.field))renderAll();else{renderOutputs();refreshAdvice();}
  });
@@ -1500,8 +1500,8 @@ function probePrediction(d,now,usage){
  if(!['pro','plus'].includes(sensor))return {usable:false,reason:'Geen thermometer toegewezen'};
  if(usage[sensor]!==1)return {usable:false,reason:'Thermometer gekoppeld aan meerdere gerechten · kies één gerecht'};
  const p=meaterData[sensor];if(!p)return {usable:false,reason:'Nog geen sensorgegevens'};
- const internal=meaterNum(p.internal);const tempAt=Date.parse(p.internal?.last_updated||'');
- if(v55CoreSensor(sensor,now,d).core===null&&meaterNum(p.internal)!==null)return {usable:false,reason:'Onzeker: nog geen meting sinds de start of het koppelen'};
+ const internal=meaterNum(p.internal);const tempAt=Date.parse(p.internal?.last_changed||'');
+ const sensorNow=v55CoreSensor(sensor,now,d);if(meaterNum(p.internal)!==null&&!sensorNow.usable)return {usable:false,reason:'Onzeker: geen betrouwbare, verse meting sinds de start of het koppelen'};
  if(internal==null||!Number.isFinite(tempAt)||tempAt>now+60000||now-tempAt>SMART_MAX_AGE)return {usable:false,reason:'MEATER-meting ontbreekt of is ouder dan 20 min'};
  const status=meaterStr(p.status),target=meaterNum(p.target);
  if(d.core!==''&&target!=null&&Math.abs(Number(d.core)-target)>2)return {usable:false,reason:'Plannerdoel en MEATER-doel wijken meer dan 2 °C af'};
@@ -2374,12 +2374,15 @@ function v45Historical(d){
    after the thermometer was coupled. last_changed is the moment the value itself changed; last_updated also moves when only an
    attribute changes and is never used for this. Couplings are tracked per page load only (nothing is stored): the first time a
    dish is seen its coupling is assumed to date from the start, a coupling change seen later restarts the clock. */
-const v56Couplings=new Map();
+/* PITMASTER-06: het koppelmoment staat in het gerecht zelf (d.meaterSince + d.meaterSinceProbe) en reist mee in het gesynchroniseerde
+   sessiedocument, dus een herlaad of een ander apparaat ziet dezelfde grens. Conservatieve migratie: een gerecht met een thermometer
+   maar zonder koppelmoment (oudere gegevens) krijgt nu als koppelmoment: oude waarden tellen niet, een nieuwe meting wel. */
 function v56From(d){
  if(!d)return 0;
- const known=v56Couplings.get(d.id);
- if(!known||known.probe!==d.meater){v56Couplings.set(d.id,{probe:d.meater,since:known?Date.now():0});}
- const since=v56Couplings.get(d.id).since,started=d.phase==='cooking'?cleanTimestamp(d.startedAt):null;
+ if(d.meater==='pro'||d.meater==='plus'){
+  if(!(Number(d.meaterSince)>0)||d.meaterSinceProbe!==d.meater){d.meaterSince=Date.now();d.meaterSinceProbe=d.meater;}
+ }
+ const since=Number(d.meaterSince)>0?Number(d.meaterSince):0,started=d.phase==='cooking'?cleanTimestamp(d.startedAt):null;
  return Math.max(since,Number.isFinite(started)?started:0);
 }
 // A history point belongs to this cooking when the core value in it was itself measured after the start/coupling.
@@ -2388,12 +2391,13 @@ function v56PointOk(d){const from=v56From(d);return p=>{if(!(from>0))return true
 function v55CoreSensor(probe,now=Date.now(),d=null){
  const result=v55CoreSensorRaw(probe,now);
  if(!d||result.core===null)return result;
- const from=v56From(d);
- if(!(from>0))return result;
- const valueAt=Date.parse(meaterData[probe]?.internal?.last_changed||'');
- if(Number.isFinite(valueAt)&&valueAt>=from)return result;
- // Not enough proof that this value belongs to this cooking: uncertain, no automatic doneness advice.
- return {...result,usable:false,core:null,beforeStart:true};
+ const from=v56From(d),raw=meaterData[probe]?.internal,valueAt=Date.parse(raw?.last_changed||'');
+ // Besluiten per gerecht gebruiken alleen het moment waarop de waarde zelf veranderde (last_changed) of werd gemeld (last_reported);
+ // last_updated verschuift ook bij een attribuutwijziging en telt hier niet.
+ if(!Number.isFinite(valueAt)||(from>0&&valueAt<from))return {...result,usable:false,core:null,beforeStart:true};
+ const ref=result.reported??valueAt,fresh=now-ref<=300000;
+ // Zonder last_reported is een waarde die al meer dan vijf minuten niet veranderde onzeker (geen "bereikt", geen schatting).
+ return {...result,core:fresh?result.core:null,lastCore:result.core,changed:valueAt,usable:fresh,fresh,unchanged:false,uncertainStale:!fresh,heldUntil:fresh?(result.reported??now):ref};
 }
 function v55CoreSensorRaw(probe,now=Date.now()){
  const raw=meaterData[probe]?.internal,core=meaterNum(raw),changed=Date.parse(raw?.last_updated||'');
@@ -2416,6 +2420,7 @@ function v45Probe(d){
  if(!meaterBridgeSeen)return {ok:false,note:'Live-metingen alleen in de Home Assistant-kaart'};
  const now=Date.now(),s=v55CoreSensor(d.meater,now,d);
  if(s.beforeStart)return {ok:false,note:'Onzeker: nog geen meting sinds de start of het koppelen van deze thermometer'};
+ if(s.uncertainStale)return {ok:false,note:'Onzeker: de meting is ouder dan vijf minuten'};
  if(s.unavailable)return {ok:false,note:'Kerntemperatuur niet beschikbaar'};
  if(!s.usable)return {ok:false,note:'Geen verse live MEATER-meting (maximaal vijf minuten oud)'};
  const ambient=meaterNum(meaterData[d.meater].ambient);

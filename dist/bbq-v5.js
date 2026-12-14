@@ -1044,7 +1044,7 @@ window.initBBQV5=function(b){
       const d=dishes().find(d=>d.id===el.dataset.v5Meater);if(!d)return;
       const next=['pro','plus'].includes(el.value)?el.value:'none';
       if(next!=='none'&&dishes().some(x=>x.id!==d.id&&x.meater===next)){showNotice('Deze thermometer is al gekoppeld aan een ander gerecht. Ontkoppel hem daar eerst.');return}
-      d.meater=next;d.meaterAuto=false;probeEdit.delete(String(d.id));commit();render();return;
+      d.meater=next;d.meaterAuto=false;d.meaterSince=Date.now();d.meaterSinceProbe=next;probeEdit.delete(String(d.id));commit();render();return;
     }
     if(el.matches('[data-v5-notify-service]')){if(b.setNotify)b.setNotify(!!el.value,el.value);return}
     if(el.matches('[data-v5-kamado]')){const d=dishes().find(d=>d.id===el.dataset.v5Kamado);if(d){d.kamado=el.value==='small'?'small':'large';commit();render()}return}
@@ -1071,7 +1071,7 @@ window.initBBQV5=function(b){
     if(!(b.hasLiveBridge&&b.hasLiveBridge()))return;
     const k=dish.kamado==='small'?'small':'large',probe=k==='large'?'pro':'plus';
     if(hasProbe(dish)||dishes().some(x=>x.kamado===k||x.meater===probe))return;
-    dish.meater=probe;dish.meaterAuto=true;
+    dish.meater=probe;dish.meaterAuto=true;dish.meaterSince=Date.now();dish.meaterSinceProbe=probe;
   }
   /* v5.5: automatic MEATER recognition (HA card only). The probe whose readings come in is the probe in use.
      Optional field d.meaterAuto: true = linked automatically, false = chosen by the user (also "Geen"), absent = old data.
@@ -1087,7 +1087,7 @@ window.initBBQV5=function(b){
     if(!free.length)return false;
     const pick=free.includes('pro')?'pro':free[0];
     if(d.meater===pick)return false;
-    d.meater=pick;d.meaterAuto=true;probeEdit.delete(String(d.id));
+    d.meater=pick;d.meaterAuto=true;d.meaterSince=Date.now();d.meaterSinceProbe=pick;probeEdit.delete(String(d.id));
     return true;
   }
   function onSensorUpdate(){

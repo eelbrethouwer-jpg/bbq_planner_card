@@ -12,7 +12,7 @@ for(const file of ['bbq-eta.js','bbq-v5.js','bbq-v501.js']){ // v5.4: ETA-module
 const anchor='const meaterData={pro:null,plus:null};';
 assert.ok(html.includes(anchor),'meater state anchor');
 const injected=[
-  'window.__v522AssignMeater=probe=>{state.dishes[0].meater=probe;};',
+  'window.__v522AssignMeater=probe=>{const d=state.dishes[0];d.meater=probe;d.meaterSince=Date.now()-3600000;d.meaterSinceProbe=probe;};',
   'window.__v522FakeHaReading=(probe,reading)=>{meaterBridgeSeen=true;meaterData[probe]=reading;window.dispatchEvent(new Event("bbq-meater-updated"));};'
 ].join('\n');
 html=html.replace(anchor,anchor+'\n'+injected);
@@ -60,8 +60,8 @@ try{
  assert.match(kamado.textContent,/Vertraagd · HA-update 1 min 8 s geleden/,'old value labelled');
  w.__testNow+=240000;w.__intervals[1000][0]();
  // v5.5 (review PR #44, finding 2): HA writes no new state for an unchanged value; while the sensor is available the
- // value stays with "geen verandering sinds" and is never labelled LIVE.
- assert.match(kamado.textContent,/54,8 °C[\s\S]*Geen verandering sinds \d\d:\d\d/,'unchanged value labelled');
+ // PITMASTER-06 (ronde 6): zonder last_reported is een waarde die > 5 min niet veranderde onzeker; nooit LIVE.
+ assert.match(kamado.textContent,/Onzeker: de meting is ouder dan vijf minuten/,'unchanged value is uncertain');
  assert.ok(!kamado.textContent.includes('● LIVE'),'no LIVE label for an unchanged value');
  // The probe goes offline: HA reports unavailable → no value (the old cutoff now follows the sensor state).
  w.__v522FakeHaReading('pro',{internal:{state:'unavailable',last_updated:new Date(w.__testNow).toISOString()},ambient:{state:'unavailable',last_updated:new Date(w.__testNow).toISOString()}});

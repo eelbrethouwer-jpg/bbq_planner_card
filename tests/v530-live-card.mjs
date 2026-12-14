@@ -83,6 +83,7 @@ const flush=()=>new Promise(r=>setTimeout(r,0));
     assert.ok(!$('#v5-root').textContent.includes('● LIVE'),'no LIVE label without readings');
     // Put the ribeye on the grill with the existing phase button on the card.
     $('[data-v5-dishcard="'+ribeye.id+'"] [data-v5-act="phase:'+ribeye.id+':cooking"]').click();
+    w.__testNow+=5000; // PITMASTER-06: metingen horen na de start en na het koppelen te komen (echte metingen komen altijd later)
     const cardRoot=$('#v5-root .v5-content');
     const saved=w.localStorage.getItem('kamado-bereidingsplanner-v1');
     w.__v530Reading('pro',idle(9.5,14));
@@ -123,7 +124,8 @@ const flush=()=>new Promise(r=>setTimeout(r,0));
     assert.match(slot(ribeye.id,'core').textContent,/45,5 °C[\s\S]*Vertraagd/,'stale label after a minute');
     w.__testNow+=4*60000;tick(); // 6 minutes since the last change
     const held=slot(ribeye.id,'core').textContent;
-    assert.match(held,/45,5 °C[\s\S]*Geen verandering sinds \d\d:\d\d/,'unchanged value kept with its own label: '+held);
+    // PITMASTER-06 (ronde 6): een waarde zonder verversing (geen last_reported) die al > 5 min niet veranderde is onzeker: niet als meting getoond, geen advies.
+    assert.match(held,/Onzeker: de meting is ouder dan vijf minuten/,'unchanged > 5 min is uncertain: '+held);assert.doesNotMatch(held,/45,5 °C[\s\S]*Geen verandering/);
     assert.ok(!$('#v5-root').textContent.includes('● LIVE'),'an unchanged value is never labelled LIVE');
     w.__v530Reading('pro',idle('unavailable','unavailable')); // MEATER offline: HA reports the sensors unavailable
     const stale=slot(ribeye.id,'core').textContent;
@@ -194,6 +196,7 @@ const flush=()=>new Promise(r=>setTimeout(r,0));
     press('prep');press('live');
     assert.equal(d.querySelectorAll('[data-v5-dishcard]').length,2,'two cards on one kamado');
     const root=$('#v5-root .v5-content');
+    w.__testNow+=5000; // PITMASTER-06: echte metingen komen na het koppelen
     w.__v530Reading('pro',idle('41.2',118));
     w.__v530Reading('plus',idle('63.4',176));
     assert.match(slot(ribeye.id,'core').textContent,/41,2 °C/);

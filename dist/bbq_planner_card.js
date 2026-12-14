@@ -319,7 +319,8 @@
         for(const id of ids){
           const rows=Array.isArray(response?.[id])?response[id].slice(-2000):[];
           for(const row of rows){
-            const t=Math.round(Number(row?.lu)*1000);
+            // Meetmoment van de waarde zelf: lc (last_changed) als die afwijkt van lu (alleen een attribuutwijziging verschuift lu).
+            const t=Math.round(Number(row?.lc??row?.lu)*1000);
             // Ontbrekend of leeg is geen nul: Number(null) en Number('') zijn 0 en mogen nooit een meetpunt worden.
             const raw=row?.s,numeric=(typeof raw==='string'&&raw.trim()!==''||typeof raw==='number')?Number(raw):NaN;
             if(!Number.isFinite(t)||t<=0||!Number.isFinite(numeric))continue;

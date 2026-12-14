@@ -88,8 +88,12 @@ export class PitmasterAgent {
     let live = unique ? reading(states[prefix + 'interne_temperatuur'], now) : {core: null, reason: prefix ? 'Thermometer aan meer gerechten gekoppeld' : 'Geen thermometer gekoppeld'};
     /* Geen waarde die al bestond vóór deze keer op de BBQ, ook niet als HA haar opnieuw meldt of bijwerkt. */
     if (live.core !== null && !(live.changed >= Number(dish.startedAt))) live = {core: null, reason: 'Nog geen nieuwe meting sinds de start'};
-    if (live.core !== null && coupling.since && !(live.changed >= coupling.since)) live = {core: null, reason: 'Nog geen nieuwe meting sinds het koppelen'};
-    const from = Math.max(Number(dish.startedAt), coupling.since ?? 0);
+    /* Het durabele koppelmoment uit het gesynchroniseerde sessiedocument (door de app gezet) geldt ook voor de agent: een herlaad of een
+       ander apparaat geeft dezelfde grens. Alleen als het bij deze thermometer hoort. */
+    const durable = dish.meaterSinceProbe === dish.meater && Number(dish.meaterSince) > 0 ? Number(dish.meaterSince) : 0;
+    const since = Math.max(coupling.since ?? 0, durable);
+    if (live.core !== null && since && !(live.changed >= since)) live = {core: null, reason: 'Nog geen nieuwe meting sinds het koppelen'};
+    const from = Math.max(Number(dish.startedAt), since);
     const target = Number(dish.core) > 0 ? Number(dish.core) : null;
     /* Eenmaal onderbroken of klaar blijft zo: een stijgende temperatuur bewijst niet dat het dezelfde bereiding is. */
     if (live.core !== null && !entry.ended) {

@@ -8,11 +8,15 @@
 - Historische metingen (de laatste 3 uur) worden omgerekend met de eenheid die bij elk meetpunt hoort. Is die niet vast te stellen, dan wordt het punt weggelaten. Een ontbrekende waarde wordt nooit nul.
 - Bevat ook v5.18.1 (°F wordt omgerekend; onbekende of ontbrekende eenheid geeft geen waarde).
 
+- Het koppelmoment van een thermometer (`meaterSince`, `meaterSinceProbe`) staat nu in het gerecht en reist mee in het gesynchroniseerde sessiedocument: een herlaad of een tweede apparaat ziet dezelfde grens. Een lopende bereiding zonder koppelmoment (oudere gegevens) krijgt er bij het eerste gebruik één; waarden van daarvóór tellen niet.
+- Een meting die na de start veranderde maar al meer dan vijf minuten niet is ververst (geen `last_reported`) is "Onzeker": geen "bereikt", geen schatting en geen MEATER-ETA. Dit volgt de agent. **Keerzijde:** tijdens een lange stall zonder `last_reported` kan de planner "Onzeker: de meting is ouder dan vijf minuten" tonen; dit is een bewuste keuze voor veiligheid (beslissing voor de eigenaar).
+- Recorderpunten met alleen een attribuutwijziging gebruiken het meetmoment van de waarde zelf (`lc`).
+
 ## Wat je kunt merken
 Direct na het koppelen van een thermometer of na het starten van een bereiding kan de planner kort "onzeker" tonen totdat er een nieuwe meting binnenkomt. Daarna werkt alles zoals voorheen.
 
 ## Je gegevens
-Geen nieuwe of gewijzigde opslag; de koppelmoment-registratie leeft alleen in het geheugen van de pagina.
+Twee **optionele** velden per gerecht (`meaterSince`, `meaterSinceProbe`), alleen aanwezig zodra een thermometer is gekoppeld. Oudere gegevens laden ongewijzigd. Dit is een bewuste opslagaanvulling; geen nieuwe sleutel.
 
 ## Nog niet getest
 Niet met een echte MEATER, iPhone of Home Assistant-app. Getest met verzonnen sensorwaarden.

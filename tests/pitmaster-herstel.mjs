@@ -140,9 +140,9 @@ function appEstimate({d, points, now, heldUntil, dishes}) {
   const line = name => html.match(new RegExp(`^(const ${name}=.*|function ${name}\\(.*)$`, 'm'))[0];
   const source = [line('v510CoreAtClean'), functionSource('v510CoreAtParse'), functionSource('v58ParseTemp'), functionSource('v510PhasePlan'), line('v55PhaseTargets'), functionSource('v54Estimate')].join('\n');
   const num = v => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : 0; };
-  return new Function('window', 'state', 'meaterHistory', 'meaterBridgeSeen', 'meaterData', 'minutes', 'cleanTimestamp', 'probePrediction', 'v45Historical', 'v55CoreSensor', 'v54Weight', 'd', 'now',
+  return new Function('window', 'state', 'meaterHistory', 'meaterBridgeSeen', 'meaterData', 'minutes', 'cleanTimestamp', 'probePrediction', 'v45Historical', 'v55CoreSensor', 'v54Weight', 'v56PointOk', 'd', 'now',
     source + '\nreturn v54Estimate(d,now);')({BBQEta: {estimate}}, {dishes}, {pro: points, plus: []}, true, {}, v => Math.min(10000, num(v)), t => Number(t) || null,
-    () => null, () => null, () => ({heldUntil}), () => null, d, now);
+    () => null, () => null, () => ({heldUntil}), () => null, () => () => true, d, now);
 }
 const scenarios = {
   'pulled pork met stall': {d: {core: '93', cook: 600, rest: 60, recipeSteps: [{title: 'Inpakken', coreAt: 68}]}, core: m => m < 150 ? 20 + m * 0.33 : m < 250 ? 69.5 + (m - 150) * 0.01 : 70.5 + (m - 250) * 0.12, until: 320},

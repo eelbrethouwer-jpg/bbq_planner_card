@@ -37,7 +37,7 @@ const hass=()=>({states:window.__states,connected:window.__connected,
 const card=document.createElement('bbq-planner-meater-card');document.body.append(card);card.setConfig({});card.hass=hass();
 window.__set=(probe,values)=>{
   const t=new Date(Date.now()-2000).toISOString(),s={...window.__states};
-  for(const [k,v] of Object.entries(values)){const id=IDS[probe]+k,old=s[id];s[id]={state:String(v),last_updated:old&&old.state===String(v)?old.last_updated:t,attributes:{unit_of_measurement:'°C'}};}
+  for(const [k,v] of Object.entries(values)){const id=IDS[probe]+k,old=s[id];s[id]={state:String(v),last_updated:old&&old.state===String(v)?old.last_updated:t,last_changed:old&&old.state===String(v)?old.last_changed:t,attributes:{unit_of_measurement:'°C'}};}
   window.__states=s;card.hass=hass();
 };
 window.__frame=()=>card.querySelector('iframe');

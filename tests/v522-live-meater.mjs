@@ -43,7 +43,7 @@ try{
  assert.ok(!kamado.textContent.includes('● LIVE'),'no fictitious live data without Home Assistant');
  const saved=w.localStorage.getItem('kamado-bereidingsplanner-v1');
  const stamp=new Date(w.__testNow-2000).toISOString();
- const reading=core=>({internal:{state:String(core),last_updated:stamp},ambient:{state:'120.4',last_updated:stamp}});
+ const reading=core=>({internal:{state:String(core),last_updated:stamp,last_changed:stamp},ambient:{state:'120.4',last_updated:stamp,last_changed:stamp}});
  w.__v522FakeHaReading('pro',reading(54.2));
  assert.match(kamado.textContent,/54,2 °C/,'immediate core update');
  assert.match(dish.textContent,/Omgeving 120 °C/,'immediate ambient update');

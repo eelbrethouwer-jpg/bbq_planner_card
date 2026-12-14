@@ -45,7 +45,7 @@ function boot({ha=true,start=local(15,0)}={}){
   const press=act=>{const el=$('#v5-root [data-v5-act="'+act+'"]');assert.ok(el,'action '+act);assert.ok(!el.disabled,'action '+act+' enabled');el.click();if(act==='prep'){const c=$('#v5-root [data-v5-act="prep-confirm"]');if(c)c.click();}if(act==='new'){const c=$('#v5-root [data-v5-act="new-confirm"]');if(c)c.click();}};
   const addRecipe=name=>{const el=$('[data-v5-recipe="'+name+'"]');assert.ok(el,'recipe '+name);el.click();};
   const tick60=()=>{w.__intervals[60000].forEach(fn=>fn());};
-  const sensor=v=>({state:String(v),last_updated:new w.Date(w.__testNow-2000).toISOString(),attributes:{unit_of_measurement:'°C'}});
+  const sensor=v=>({state:String(v),last_updated:new w.Date(w.__testNow-2000).toISOString(),last_changed:new w.Date(w.__testNow-2000).toISOString(),attributes:{unit_of_measurement:'°C'}});
   const idle=(core,ambient)=>({internal:sensor(core),ambient:sensor(ambient),target:sensor('unavailable'),status:sensor('unavailable'),
     cooking:sensor('off'),peak:sensor('unavailable'),remaining:sensor('unavailable'),elapsed:sensor('unavailable')});
   const reading=(core,ambient)=>fromHA({__bbq:'bbq-ha-sensors-v1',probes:{pro:idle(core,ambient),plus:null}});

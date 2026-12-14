@@ -1,5 +1,9 @@
 # PROJECT_STATUS — BBQ Planner
 <!-- pitmaster-herstel -->
+## Pitmaster Agent 0.1.3 — na nachtreview (14 december 2026)
+
+- Nachtreview 01:00: PITMASTER-01, 03, 04 en 05 opnieuw geopend en aangepast (versheid via `last_changed`; daling na doel = onzeker; na wissel alleen nieuwe metingen). `pitmaster-herstel3` 3/3 (vóór 0/3), herstel2 7/7, herstel 16/16, agent 9/9, app-integratie 6/6 met 1 OPEN (°F in de app, herstel op `claude/kaart-temperatuureenheid`). REVIEW_READY.
+
 ## Pitmaster Agent 0.1.2 — tweede herstelronde (13 december 2026)
 
 - **Gebouwd** op branch `claude/pitmaster-review-herstel` vanaf `main` `c895eed`: PITMASTER-01 t/m 05 (meting vóór de start, temperatuureenheid, verlaten sessies, thermometerwissel, ETA-invoer gelijk aan de app). Alleen `agent/pitmaster/` en tests; de app zelf is niet gewijzigd.

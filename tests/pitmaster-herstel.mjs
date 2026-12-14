@@ -90,7 +90,8 @@ await check('PITMASTER-03 probe in een ander stuk na afloop of een plotse val: g
   assert.equal((await w.tick()).level, 'reached');
   w.states[PRO] = C(8, START + 120 * MIN); w.now = START + 120 * MIN;
   const d = await w.tick();
-  assert.equal(d.level, 'finished'); assert.equal(d.core, null); assert.equal(d.advice, null);
+  /* Nachtreview: een daling is geen bewijs dat het gerecht klaar is; het blijft onzeker tot bevestiging. */
+  assert.equal(d.level, 'interrupted'); assert.equal(d.core, null); assert.equal(d.advice, null);
   const moved = rig(sessionOf([dish({core: '93'})]), {[PRO]: C(60, START + 30 * MIN)});
   moved.now = START + 30 * MIN; await moved.tick();
   moved.states[PRO] = C(12, START + 70 * MIN); moved.now = START + 70 * MIN;

@@ -15,6 +15,13 @@
 
 Dit is het **enige actieve projectstatus- en overdrachtsdocument** voor de regisseur (Claude in de chat) en de bouwer (Claude Code). Historische feiten hieronder zijn gedateerd; controleer vóór iedere nieuwe opdracht de actuele GitHub-repository, releases, PR's, CI en broncode.
 
+## 14 december 2026 — PITMASTER-05: kaartnormalisatie nagelopen en aangescherpt (branch `claude/upbeat-noether-6ke2re`)
+- Uitgangspunt: branch `claude/kaart-temperatuureenheid` (`e9f17aa`, v5.18.1: kaart rekent °F om, onbekende of ontbrekende eenheid geeft geen waarde; samengevoegd met PR #75 `78b7e67`). Die kandidaat was na de reviewronde van 04:00 nog niet beoordeeld en had geen PR; de review van 04:00 keek alleen naar PR #75. Gecontroleerd: `dist/bbq_planner_card.js` (`inCelsius`, kern, omgeving, doel, piek en historie) en `agent/pitmaster/assess.mjs` gebruiken nu dezelfde formule.
+- Wijziging: de omrekening rondt niet meer af (app en agent krijgen bit-identiek dezelfde °C); `states[id]?.` in de historiepad. Tests: `tests/pitmaster-app-integratie.mjs` nu 14 controles (°F-stall, °F-reverse sear op de Plus, omgeving, gemengde eenheden, geen onterechte gaarheid; de oude assertie "app 37,8 vs agent 37,7778" is vervangen door exacte gelijkheid) en `tests/v540-eta-live.mjs` blok 6 (historie °F/°C/onbekend/ontbrekend). Mutatiecontrole: de omrekening terugdraaien laat 7 van 14 integratiecontroles falen.
+- Bewust verschil, niet verholpen: versheid in de app is 5 min (v55CoreSensor, zonder `last_reported` geldt `last_changed`) tegenover de agent 5 min op `last_reported`/`last_changed`; de smart-voorspelling in de app gebruikt 20 min. Een ontbrekende eenheid betekent in de app nu "geen live waarde" (eerder: gelezen als °C).
+- Nieuw: `tests/run-local-regression.mjs` (bewijsdraaier). Geen runtimewijziging buiten de kaart, geen opslagwijziging, niets gemerged of gepubliceerd; RELEASE_v5.18.1.md heeft geen goedkeuringsregel.
+- Niet getest: echte Home Assistant, echte MEATER Pro/Plus, WebKit (niet geïnstalleerd in deze omgeving), geverifieerde GitHub-CI.
+
 ## 13 december 2026 — draft-PR Pitmaster Agent 0.1: sessiewachter (alleen lezen)
 - Branch `claude/pitmaster-agent-v01` vanaf `main` @ `831466aecfa26bed63216c184edd79d07a512e23`. Alleen nieuwe bestanden in `agent/pitmaster/` en `tests/pitmaster-agent.mjs`; app, `dist/`, opslag, versie en workflows ongewijzigd. Gebruikt `engine/eta.mjs`, leest via WebSocket alleen `get_states` en het sessiedocument. Niet getest tegen echte Home Assistant of MEATER. Niet gepubliceerd.
 

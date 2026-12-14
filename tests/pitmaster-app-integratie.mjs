@@ -21,7 +21,7 @@ const dish = extra => ({id: 1, name: 'Fixture', phase: 'cooking', startedAt: STA
 
 /* Alleen een uitleeshaak in de geserveerde kopie; geen enkele app-functie wordt vervangen of nagebootst. */
 const ANCHOR = 'const meaterData={pro:null,plus:null};';
-const HOOK = 'window.__pit={setDish:v=>{state.dishes=[v]},read:()=>{const d=state.dishes[0],e=v54Estimate(d,Date.now()),s=v55CoreSensor(d.meater);return {source:e.source,state:e.state,cookEnd:e.cookEnd,ready:e.ready,core:s.core,usable:s.usable}}};';
+const HOOK = 'window.__pit={setDish:v=>{state.dishes=[v]},read:()=>{const d=state.dishes[0],e=v54Estimate(d,Date.now()),s=v55CoreSensor(d.meater);return {source:e.source,state:e.state,cookEnd:e.cookEnd,ready:e.ready,core:s.core,usable:s.usable,ambient:meaterNum(meaterData[d.meater]?.ambient)}}};';
 const appHtml = () => { const html = fs.readFileSync(path.join(root, 'dist/BBQ_bereidingsplanner_MEATER_v4.html'), 'utf8'); assert.ok(html.includes(ANCHOR), 'ankerpunt in de app'); return html.replace(ANCHOR, () => ANCHOR + HOOK); };
 const types = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json'};
 const host = '<!doctype html><meta charset="utf-8"><body><script type="module">await import("/dist/bbq_planner_card.js");const card=document.createElement("bbq-planner-meater-card");card.setConfig({});document.body.append(card);window.card=card;</script>';
@@ -77,6 +77,7 @@ async function rig(d) {
       return frame.evaluate(() => window.__pit.read());
     },
     agent: () => world.status,
+    frame: () => frame,
     close: () => context.close()
   };
 }
@@ -127,7 +128,7 @@ await check('thermometerwissel: zelfde kern; TOEGESTAAN VERSCHIL: de agent verza
 });
 await check('°F: kaart en agent rekenen om; de app toont dezelfde °C-waarde', dish(), async w => {
   await w.feed(1, reading('pro', 100, 248, START + MIN, {unit: '°F'}));
-  assert.equal((await w.app()).core, 37.8);
+  assert.equal((await w.app()).core, w.agent().core, 'zelfde formule en precisie');
   assert.ok(Math.abs(w.agent().core - 37.7778) < 0.001);
 });
 await check('°F boven het doel: 149 °F is 65 °C, niet 149', dish(), async w => {
@@ -141,6 +142,39 @@ await check('onbekende of ontbrekende eenheid: geen waarde in app en agent', dis
     await w.feed(minute, reading('pro', 70, 118, START + minute * MIN, {unit}));
     assert.equal((await w.app()).core, null, String(unit)); assert.equal(w.agent().core, null, String(unit));
   }
+});
+/* Dezelfde ruwe meetreeksen als hierboven, nu door een sensor in °F (zoals een HA met Amerikaans eenhedenstelsel).
+   De uitkomst moet identiek zijn aan de °C-reeks, in de app én in de agent. */
+const fahrenheit = c => Math.round((c * 9 / 5 + 32) * 100) / 100;
+const runF = async (w, until, core, probe = 'pro', ambient = m => 118 + m % 3) => {
+  for (let m = 0; m <= until; m++) await w.feed(m, reading(probe, fahrenheit(core(m)), fahrenheit(ambient(m)), START + m * MIN, {unit: '°F'}));
+};
+await check('°F, stall: app en agent geven dezelfde kern en ETA als bij °C', dish({core: '93', cook: 600, rest: 60, recipeSteps: [{title: 'Inpakken', coreAt: 68}]}), async w => {
+  await runF(w, 320, m => m < 150 ? 20 + m * 0.33 : m < 250 ? 69.5 + (m - 150) * 0.01 : 70.5 + (m - 250) * 0.12);
+  await same(w);
+  assert.ok(w.agent().core > 60 && w.agent().core < 120, 'kern in °C-bereik, niet als °F gelezen');
+});
+await check('°F, reverse sear op de Plus: app en agent gelijk', dish({core: '54', cook: 60, rest: 10, method: 'combo', cookActive: 50, meater: 'plus', recipeSteps: [{title: 'Schroeien', coreAt: '47'}]}), async w => {
+  await runF(w, 30, m => 15 + m * 0.8, 'plus');
+  await same(w);
+});
+await check('omgeving: °F wordt omgerekend, onbekende of ontbrekende eenheid geeft geen waarde', dish(), async w => {
+  const ambient = async () => (await w.app()).ambient;
+  await w.feed(1, reading('pro', 40, 248, START + MIN, {unit: '°F'}));
+  assert.ok(Math.abs(await ambient() - 120) < 1e-9, '248 °F is 120 °C');
+  await w.feed(2, reading('pro', 40, 120, START + 2 * MIN, {unit: 'K'}));
+  assert.equal(await ambient(), null, 'onbekende eenheid');
+  await w.feed(3, reading('pro', 40, 120, START + 3 * MIN, {unit: null}));
+  assert.equal(await ambient(), null, 'ontbrekende eenheid');
+});
+await check('gemengde eenheden: kern in °F en omgeving in °C worden elk correct gelezen', dish(), async w => {
+  await w.feed(1, {[PROBES.pro + 'interne_temperatuur']: state(100, START + MIN, {unit: '°F'}), [PROBES.pro + 'omgevingstemperatuur']: state(120, START + MIN, {unit: '°C'})});
+  assert.ok(Math.abs((await w.app()).core - 37.7778) < 0.001); assert.ok(Math.abs(w.agent().core - 37.7778) < 0.001);
+});
+await check('geen onterechte gaarheid: 140 °F is 60 °C, ver onder het doel van 75 °C (als °C gelezen zou het 140 zijn)', dish({core: '75'}), async w => {
+  await w.feed(1, reading('pro', 140, 248, START + MIN, {unit: '°F'}));
+  const app = await w.app();
+  assert.notEqual(app.state, 'reached'); assert.notEqual(w.agent().level, 'reached'); assert.equal(app.core, w.agent().core);
 });
 await check('alleen een attribuutwijziging: TOEGESTAAN VERSCHIL: de agent meldt niets, de app ziet last_changed niet', dish(), async w => {
   const at = START + 2 * MIN;

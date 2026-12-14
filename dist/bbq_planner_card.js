@@ -14,12 +14,12 @@
     remaining:'resterende_tijd',elapsed:'tijd_verstreken'
   };
   /* De planner rekent in °C. Temperaturen gaan alleen door met een bekende eenheid; °F wordt omgerekend. Een
-     andere of ontbrekende eenheid geeft geen waarde. Niet-numerieke toestanden blijven zoals ze zijn. */
+     andere of ontbrekende eenheid geeft geen waarde. Zelfde formule en volledige precisie als de Pitmaster Agent (assess.mjs), zodat app en agent identiek rekenen. Niet-numerieke toestanden blijven zoals ze zijn. */
   const TEMPERATURES=new Set(['internal','ambient','target','peak']);
   function inCelsius(state,unit){
     if(state===null||state===undefined||String(state).trim()===''||!Number.isFinite(Number(state)))return state;
     if(unit==='°C')return state;
-    if(unit==='°F')return String(Math.round((Number(state)-32)*5/9*10)/10);
+    if(unit==='°F')return String((Number(state)-32)*5/9);
     return 'unavailable';
   }
   /* Per-user persistent cookbook via Home Assistant frontend user-data WebSocket commands.
@@ -317,7 +317,7 @@
           const rows=Array.isArray(response?.[id])?response[id].slice(-2000):[];
           for(const row of rows){
             // De historie komt zonder attributen: de eenheid van de huidige toestand geldt.
-            const t=Math.round(Number(row?.lu)*1000),v=Number(inCelsius(row?.s,states[id].attributes?.unit_of_measurement));
+            const t=Math.round(Number(row?.lu)*1000),v=Number(inCelsius(row?.s,states[id]?.attributes?.unit_of_measurement));
             if(Number.isFinite(t)&&t>0&&Number.isFinite(v))probes[field[id][0]][field[id][1]].push([t,v]);
           }
         }

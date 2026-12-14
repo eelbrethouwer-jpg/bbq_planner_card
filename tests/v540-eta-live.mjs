@@ -249,3 +249,28 @@ const clock=t=>new Date(t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-
     console.log('PASS v5.4.0 HA card: history/history_during_period once per load, converted, silent fallback');
   }finally{dom.window.close();}
 }
+
+// 6. PITMASTER-05: de historie komt zonder attributen; de eenheid van de huidige toestand geldt. °F wordt omgerekend,
+//    een onbekende of ontbrekende eenheid levert geen historiepunten op (nooit een °F-waarde als °C).
+{
+  const code=fs.readFileSync('dist/bbq_planner_card.js','utf8').replace('import.meta.url','"https://planner.test.invalid/dist/bbq_planner_card.js"');
+  for(const [unit,expected] of [['°F',[[1794844500250,Number(((50-32)*5/9).toFixed(6))],[1794844560000,Number(((60-32)*5/9).toFixed(6))]]],['°C',[[1794844500250,50],[1794844560000,60]]],['K',[]],[undefined,[]]]){
+    const dom=new JSDOM('<!doctype html><body></body>',{url:'https://planner.test.invalid/',runScripts:'dangerously',pretendToBeVisual:true});
+    const w=dom.window;
+    try{
+      w.eval(code);
+      const card=w.document.createElement('bbq-planner-meater-card');
+      w.document.body.appendChild(card);card.setConfig({});
+      const sent=[];card._iframe={contentWindow:{postMessage:(m,o)=>sent.push({m,o})},style:{}};
+      const P='sensor.meater_probe_00e865be_',id=P+'interne_temperatuur';
+      const connection={sendMessagePromise:async m=>m.type==='history/history_during_period'?{[id]:[{s:'50',lu:1794844500.25},{s:'60',lu:1794844560}]}:{value:null},subscribeMessage:async()=>()=>{}};
+      card.hass={states:{[id]:{state:'60',last_updated:'2026-11-16T15:56:00Z',attributes:unit===undefined?{}:{unit_of_measurement:unit}}},connection};
+      card._onMsg({origin:w.location.origin,source:card._iframe.contentWindow,data:{__bbq:'bbq-child-ready-v1'}});
+      await new Promise(r=>setTimeout(r,20));
+      const found=sent.find(x=>x.m.__bbq==='bbq-ha-history-v1'),got=JSON.parse(JSON.stringify(found.m.probes.pro.internal));
+      assert.equal(got.length,expected.length,String(unit));
+      got.forEach(([t,v],i)=>{assert.equal(t,expected[i][0]);assert.ok(Math.abs(v-expected[i][1])<1e-4,`${unit}: ${v}`);});
+    }finally{dom.window.close();}
+  }
+  console.log('PASS PITMASTER-05 HA card history: °F converted, °C unchanged, unknown or missing unit dropped');
+}

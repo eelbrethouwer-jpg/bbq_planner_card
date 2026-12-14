@@ -22,7 +22,7 @@ const dish = extra => ({id: 1, name: 'Fixture', phase: 'cooking', startedAt: STA
 
 /* Alleen een uitleeshaak in de geserveerde kopie; geen enkele app-functie wordt vervangen of nagebootst. */
 const ANCHOR = 'const meaterData={pro:null,plus:null};';
-const HOOK = 'window.__pit={setDish:v=>{state.dishes=[v]},read:()=>{const d=state.dishes[0],e=v54Estimate(d,Date.now()),s=v55CoreSensor(d.meater,Date.now(),d);return {source:e.source,state:e.state,cookEnd:e.cookEnd,ready:e.ready,core:s.core,usable:s.usable,since:v56From(d),plan:(()=>{const x=v518Plan().dishes[0];return {since:x.meaterSince,probe:x.meaterSinceProbe};})(),ambient:meaterNum(meaterData[d.meater]?.ambient),smart:(()=>{const u={pro:0,plus:0};u[d.meater]=1;return probePrediction(d,Date.now(),u).usable===true;})()}}};';
+const HOOK = 'window.__pit={setDish:v=>{state.dishes=[v]},read:()=>{const d=state.dishes[0],e=v54Estimate(d,Date.now()),s=v55CoreSensor(d.meater,Date.now(),d);return {source:e.source,state:e.state,cookEnd:e.cookEnd,ready:e.ready,core:s.core,usable:s.usable,since:v56From(d),active:v55ActiveProbes(Date.now()),plan:(()=>{const x=v518Plan().dishes[0];return {since:x.meaterSince,probe:x.meaterSinceProbe};})(),ambient:meaterNum(meaterData[d.meater]?.ambient),smart:(()=>{const u={pro:0,plus:0};u[d.meater]=1;return probePrediction(d,Date.now(),u).usable===true;})()}}};';
 const appHtml = () => { const html = fs.readFileSync(path.join(root, 'dist/BBQ_bereidingsplanner_MEATER_v4.html'), 'utf8'); assert.ok(html.includes(ANCHOR), 'ankerpunt in de app'); return html.replace(ANCHOR, () => ANCHOR + HOOK); };
 const types = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json'};
 const host = '<!doctype html><meta charset="utf-8"><body><script type="module">await import("/dist/bbq_planner_card.js");const card=document.createElement("bbq-planner-meater-card");card.setConfig({});document.body.append(card);window.card=card;</script>';
@@ -226,6 +226,31 @@ await check('PITMASTER-06 het koppelmoment staat in het gesynchroniseerde sessie
   await w.app();                                                  // eerste gebruik zet het koppelmoment (migratie)
   const plan = (await w.app()).plan;
   assert.ok(plan.since >= START && plan.probe === 'pro', 'meaterSince en meaterSinceProbe zitten in v518Plan(): ' + JSON.stringify(plan));
+});
+await check('PITMASTER-06 de migratie van het koppelmoment wordt duurzaam opgeslagen (localStorage, dus ook gesynchroniseerd)', dish({core: '93', meaterSince: 0, meaterSinceProbe: ''}), async w => {
+  await w.app();                                                   // eerste gebruik zet het koppelmoment en plant het opslaan
+  await new Promise(r => setTimeout(r, 200));
+  const saved = JSON.parse(await w.frame().evaluate(() => localStorage.getItem('kamado-bereidingsplanner-v1')));
+  assert.ok(saved.dishes[0].meaterSince >= START && saved.dishes[0].meaterSinceProbe === 'pro', 'opgeslagen: ' + JSON.stringify([saved.dishes[0].meaterSince, saved.dishes[0].meaterSinceProbe]));
+});
+await check('PITMASTER-06 ongeldig koppelmoment in het document (NaN, negatief, toekomst) wordt in de app vervangen door nu en opgeslagen', dish({core: '93'}), async w => {
+  for (const bad of [NaN, -1, 'ooit', START + 99 * 3600000]) {
+    await w.setDish(dish({core: '93', meaterSince: bad, meaterSinceProbe: 'pro'}));
+    const since = (await w.app()).since;
+    assert.ok(Number.isFinite(since) && since >= START && since <= START + 3600000, String(bad) + ' → ' + since);
+  }
+});
+await check('PITMASTER-06 automatische thermometerkeuze: een attribuutupdate (last_updated nieuw, last_changed oud, geen last_reported) maakt een probe niet "actief"', dish({core: '93'}), async w => {
+  await w.feed(20, reading('pro', 60, 118, START + 20 * MIN, {reported: null, changed: START + MIN, updated: START + 20 * MIN}));
+  assert.deepEqual((await w.app()).active, [], 'alleen een attribuutwijziging: niet actief');
+  await w.feed(21, reading('pro', 61, 118, START + 21 * MIN, {reported: null}));
+  assert.deepEqual((await w.app()).active, ['pro'], 'een echte waardeverandering: wel actief');
+});
+await check('PITMASTER-06 last_reported ouder dan last_changed wordt niet vertrouwd (geen vers lijkende oude waarde)', dish({core: '93'}), async w => {
+  await w.feed(30, reading('pro', 62, 118, START + 30 * MIN, {reported: START + 2 * MIN, changed: START + 25 * MIN, updated: START + 30 * MIN}));
+  const a = await w.app(); assert.equal(a.core, 62, 'waarde veranderde 5 min geleden: telt'); 
+  await w.feed(40, reading('pro', 62, 118, START + 40 * MIN, {reported: START + 2 * MIN, changed: START + 25 * MIN, updated: START + 40 * MIN}));
+  assert.equal((await w.app()).core, null, 'last_reported (< last_changed) negeren, waarde 15 min onverfrist = onzeker');
 });
 await check('PITMASTER-06 attribuutupdate zonder last_reported: een waarde die na de start veranderde maar >5 min geleden is, geeft geen "bereikt", geen schatting en geen MEATER-ETA', dish({core: '65'}), async w => {
   // Waarde 80 °C veranderde op minuut 2 (na de start), daarna alleen attribuutupdates (last_updated schuift, last_changed niet), geen last_reported.

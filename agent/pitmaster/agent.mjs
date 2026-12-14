@@ -74,11 +74,19 @@ export class PitmasterAgent {
     let coupling = (this.state.current ??= {})[base];
     /* Opslag van 0.1.1 bewaarde alleen de sleutel. */
     if (typeof coupling === 'string') coupling = {prefix: coupling.slice(base.length + 1), n: 0, key: coupling};
-    if (!coupling || coupling.prefix !== prefix) {
+    /* Het koppelmoment uit het sessiedocument (meaterSince) hoort bij de bindingsgeneratie: wijzigt het (ook bij dezelfde thermometer, bijv.
+       Plus→Pro→Plus tussen twee polls of ontkoppelen/herkoppelen), dan begint een nieuwe reeks. Ongeldige waarden (NaN, negatief, toekomst)
+       tellen als "nu zien we een onbekende binding": conservatief vanaf dit moment. */
+    const rawDurable = dish.meaterSinceProbe === dish.meater ? Number(dish.meaterSince) : NaN;
+    const durableOk = Number.isFinite(rawDurable) && rawDurable > 0 && rawDurable <= now + MIN;
+    const durableKey = dish.meaterSinceProbe === dish.meater ? String(dish.meaterSince ?? '') : '';
+    const changedBinding = coupling && coupling.durableKey !== undefined && coupling.durableKey !== durableKey;
+    if (!coupling || coupling.prefix !== prefix || changedBinding) {
       const n = coupling ? coupling.n + 1 : 0;
       /* Na een wissel telt alleen wat na het koppelen is gemeten: de thermometer kan net nog ergens anders in zitten. */
-      coupling = {prefix, n, key: n ? `${base}|${prefix}|${n}` : `${base}|${prefix}`, ...(n ? {since: now} : {})};
-    }
+      const since = n ? (durableOk ? Math.max(rawDurable, 0) : now) : 0;
+      coupling = {prefix, n, durableKey, key: n ? `${base}|${prefix}|${n}` : `${base}|${prefix}`, ...(n ? {since} : {})};
+    } else if (coupling.durableKey === undefined) coupling = {...coupling, durableKey};   /* oudere opslag zonder koppelmoment: alleen vastleggen */
     this.state.current[base] = coupling;
     const key = coupling.key;
     const entry = this.state.dishes[key] ??= {points: [], first: null, done: false, seenAt: now};
@@ -90,7 +98,7 @@ export class PitmasterAgent {
     if (live.core !== null && !(live.changed >= Number(dish.startedAt))) live = {core: null, reason: 'Nog geen nieuwe meting sinds de start'};
     /* Het durabele koppelmoment uit het gesynchroniseerde sessiedocument (door de app gezet) geldt ook voor de agent: een herlaad of een
        ander apparaat geeft dezelfde grens. Alleen als het bij deze thermometer hoort. */
-    const durable = dish.meaterSinceProbe === dish.meater && Number(dish.meaterSince) > 0 ? Number(dish.meaterSince) : 0;
+    const durable = durableOk ? rawDurable : (dish.meaterSinceProbe === dish.meater && durableKey !== '' ? now : 0);
     const since = Math.max(coupling.since ?? 0, durable);
     if (live.core !== null && since && !(live.changed >= since)) live = {core: null, reason: 'Nog geen nieuwe meting sinds het koppelen'};
     const from = Math.max(Number(dish.startedAt), since);

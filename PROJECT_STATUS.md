@@ -15,6 +15,11 @@
 
 Dit is het **enige actieve projectstatus- en overdrachtsdocument** voor de regisseur (Claude in de chat) en de bouwer (Claude Code). Historische feiten hieronder zijn gedateerd; controleer vóór iedere nieuwe opdracht de actuele GitHub-repository, releases, PR's, CI en broncode.
 
+## 14 december 2026 (ronde 7) — PITMASTER-06 aangescherpt (branch `claude/pitmaster-herstel-7`)
+- Basis `claude/pitmaster-herstel-6` `953a0ec`. App: `last_updated` is uit alle beslispaden (ook de automatische thermometerkeuze); `last_reported` ouder dan `last_changed` wordt niet vertrouwd; ongeldig koppelmoment (NaN, negatief, toekomst) wordt vervangen door nu; de migratie wordt duurzaam opgeslagen (`persist`). Agent: het koppelmoment is onderdeel van de bindingsgeneratie: een gewijzigd `meaterSince` (ook bij dezelfde thermometer, bijv. Plus→Pro→Plus tussen polls) begint een nieuwe reeks; oude `ended`-toestand en punten verhuizen niet mee; ongeldige waarden zijn conservatief; herstart behoudt de generatie.
+- Tests: `pitmaster-app-integratie` 25/25 (3 nieuwe faalden op de oude code, plus 3 die bestaand gedrag bewaken), nieuw `tests/pitmaster-herstel4.mjs` (5; 3 faalden op de oude code). Geen release: `RELEASE_v5.18.2.md` blijft zonder goedkeuringsregel.
+- HA-response voor recorderhistorie: rijen met `lc` alleen als die afwijkt van `lu` (gecontroleerd tegen `row_to_compressed_state` in home-assistant/core); echte HA/MEATER/WebKit blijft nodig.
+
 ## 14 december 2026 (ronde 6) — PITMASTER-06 afgerond (branch `claude/pitmaster-herstel-6`)
 - Basis `claude/pitmaster-herstel-5` `133407a`. Duurzaam koppelmoment (`meaterSince`/`meaterSinceProbe`) in het gerecht en daarmee in het gesynchroniseerde sessiedocument; conservatieve migratie voor oudere gegevens; de agent leest hetzelfde koppelmoment. Meetmoment voor besluiten = `last_changed`/`last_reported` (nooit `last_updated`); >5 min zonder verversing = onzeker; recorderpunten gebruiken `lc`. Bewuste opslagaanvulling (twee optionele velden); de smoke-test voor het opgeslagen schema is daarop aangepast.
 - Gewijzigde bestaande tests (gedrag bewust veranderd, niet verzwakt): v522/v530/v540/v550 verwachtten dat een onveranderde waarde zonder `last_reported` als "Geen verandering sinds" bleef gelden; nu "Onzeker". Fixtures kregen een koppelmoment en metingen na de start.

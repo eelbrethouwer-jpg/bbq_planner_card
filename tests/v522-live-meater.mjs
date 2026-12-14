@@ -64,7 +64,7 @@ try{
  assert.match(kamado.textContent,/Onzeker: de meting is ouder dan vijf minuten/,'unchanged value is uncertain');
  assert.ok(!kamado.textContent.includes('● LIVE'),'no LIVE label for an unchanged value');
  // The probe goes offline: HA reports unavailable → no value (the old cutoff now follows the sensor state).
- w.__v522FakeHaReading('pro',{internal:{state:'unavailable',last_updated:new Date(w.__testNow).toISOString()},ambient:{state:'unavailable',last_updated:new Date(w.__testNow).toISOString()}});
+ w.__v522FakeHaReading('pro',{internal:{state:'unavailable',last_updated:new Date(w.__testNow).toISOString(),last_changed:new Date(w.__testNow).toISOString()},ambient:{state:'unavailable',last_updated:new Date(w.__testNow).toISOString(),last_changed:new Date(w.__testNow).toISOString()}});
  assert.ok(!kamado.textContent.includes('54,8'),'unavailable core hidden');
  assert.match(kamado.textContent,/Kerntemperatuur niet beschikbaar/,'unavailable sensor: no value');
  assert.equal($('#v5-root .v5-content'),root,'stale update does not rebuild');

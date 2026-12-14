@@ -2377,10 +2377,17 @@ function v45Historical(d){
 /* PITMASTER-06: het koppelmoment staat in het gerecht zelf (d.meaterSince + d.meaterSinceProbe) en reist mee in het gesynchroniseerde
    sessiedocument, dus een herlaad of een ander apparaat ziet dezelfde grens. Conservatieve migratie: een gerecht met een thermometer
    maar zonder koppelmoment (oudere gegevens) krijgt nu als koppelmoment: oude waarden tellen niet, een nieuwe meting wel. */
+let v56PersistTimer=null;
 function v56From(d){
  if(!d)return 0;
  if(d.meater==='pro'||d.meater==='plus'){
-  if(!(Number(d.meaterSince)>0)||d.meaterSinceProbe!==d.meater){d.meaterSince=Date.now();d.meaterSinceProbe=d.meater;}
+  const stored=Number(d.meaterSince),now=Date.now();
+  // Ongeldig (ontbrekend, NaN, negatief, in de toekomst) of bij een andere thermometer hoorend = nieuw koppelmoment nu (conservatief).
+  if(!(Number.isFinite(stored)&&stored>0&&stored<=now+60000)||d.meaterSinceProbe!==d.meater){
+   d.meaterSince=now;d.meaterSinceProbe=d.meater;
+   // De migratie wordt duurzaam opgeslagen (en dus gesynchroniseerd), niet alleen in het geheugen.
+   if(!v56PersistTimer)v56PersistTimer=setTimeout(()=>{v56PersistTimer=null;try{persist()}catch(e){}},0);
+  }
  }
  const since=Number(d.meaterSince)>0?Number(d.meaterSince):0,started=d.phase==='cooking'?cleanTimestamp(d.startedAt):null;
  return Math.max(since,Number.isFinite(started)?started:0);
@@ -2400,7 +2407,9 @@ function v55CoreSensor(probe,now=Date.now(),d=null){
  return {...result,core:fresh?result.core:null,lastCore:result.core,changed:valueAt,usable:fresh,fresh,unchanged:false,uncertainStale:!fresh,heldUntil:fresh?(result.reported??now):ref};
 }
 function v55CoreSensorRaw(probe,now=Date.now()){
- const raw=meaterData[probe]?.internal,core=meaterNum(raw),changed=Date.parse(raw?.last_updated||'');
+ // PITMASTER-06: besluiten gebruiken alleen last_changed (moment van de waarde) en last_reported; last_updated verschuift ook bij een
+ // attribuutwijziging en komt hier niet meer in voor (ook niet voor de automatische thermometerkeuze).
+ const raw=meaterData[probe]?.internal,core=meaterNum(raw),changed=Date.parse(raw?.last_changed||'');
  let reported=Date.parse(raw?.last_reported||'');
  if(!Number.isFinite(reported)||!Number.isFinite(changed)||reported<changed||reported>now+60000)reported=null;
  if(!meaterBridgeSeen||!Number.isFinite(changed)||changed>now+60000)return {usable:false,core:null,changed:null,reported:null};

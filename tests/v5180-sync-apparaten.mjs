@@ -1,4 +1,4 @@
-/* v5.18.0 dezelfde bereiding op twee apparaten (Playwright, Chromium + WebKit; 390 px).
+/* v5.18.1 dezelfde bereiding op twee apparaten (Playwright, Chromium + WebKit; 390 px).
    FIXTURES ONLY: twee losse browsercontexten (= twee apparaten met elk een eigen localStorage) die elk de ECHTE kaart
    (dist/bbq_planner_card.js) met de ECHTE planner-iframe laden op een nagebootste Home Assistant-pagina. De HA-verbinding is
    nagebootst: frontend/get_user_data, set_user_data en subscribe_user_data gaan naar één gedeelde opslag in dit testproces,
@@ -19,7 +19,7 @@ const root=process.cwd();
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png'};
 const host=`<!doctype html><html lang="nl"><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>FIXTURE HA</title></head><body>
 <script type="module">
-import '/dist/bbq_planner_card.js?v=5.18.0';
+import '/dist/bbq_planner_card.js?v=5.18.1';
 // FIXTURE: nagebootste HA-websocket (de opslag van het apparaat wordt vóór het laden gezaaid op deze pagina: zelfde origin als de iframe). De gedeelde opslag staat in het testproces (__haGet/__haSet).
 const subs=new Map();let next=0;
 window.__haPush=(key,value)=>{for(const s of subs.values())if(s.key===key)s.cb({value});};
@@ -176,8 +176,8 @@ ok(names(first.plan)==='Ribeye 500 g, Kippenpoten',engineName+': A publiceert zi
     ok(await page.evaluate(()=>document.getElementById('v518-sync-on').disabled),engineName+': schakelaar uit op de openbare website');
     ok(!errs.length,engineName+': geen paginafouten op de openbare website');
     await ctx.close();
-    console.log('OK v5.18.0 bereiding op twee apparaten: '+engineName);
+    console.log('OK v5.18.1 bereiding op twee apparaten: '+engineName);
   }finally{await browser.close();}
 }
 server.close();
-console.log('OK v5.18.0 sync: '+checks+' checks (FIXTURE: nagebootste HA-opslag, geen echte HA-app of iPhone)');
+console.log('OK v5.18.1 sync: '+checks+' checks (FIXTURE: nagebootste HA-opslag, geen echte HA-app of iPhone)');

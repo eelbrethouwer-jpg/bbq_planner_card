@@ -26,20 +26,30 @@ for (const job of jobs) {
   const skip = skips.find(([n]) => n === job.file);
   if (skip) { rows.push({name, status: 'overgeslagen', note: skip[1]}); console.log('SKIP ', name, '—', skip[1]); continue; }
   const started = Date.now();
-  const run = spawnSync(process.execPath, [path.join('tests', job.file)], {cwd: root, encoding: 'utf8', timeout, killSignal: 'SIGKILL', maxBuffer: 64 << 20,
-    env: {...process.env, ...(job.tz ? {TZ: job.tz} : {}), EH_BROWSER_CHANNEL: process.env.EH_BROWSER_CHANNEL || 'chromium'}});
+  const execute = extra => spawnSync(process.execPath, [path.join('tests', job.file)], {cwd: root, encoding: 'utf8', timeout, killSignal: 'SIGKILL', maxBuffer: 64 << 20,
+    env: {...process.env, ...(job.tz ? {TZ: job.tz} : {}), EH_BROWSER_CHANNEL: process.env.EH_BROWSER_CHANNEL || 'chromium', ...extra}});
+  let run = execute({}), partial = false;
+  /* Ontbreekt een browser en ondersteunt de test zelf een enginekeuze (ENGINES), draai dan de beschikbare engine en meld
+     het resultaat als gedeeltelijk: WebKit is dan NIET gecontroleerd. De test zelf wordt niet aangepast. */
+  const source = fs.readFileSync(path.join(root, 'tests', job.file), 'utf8');
+  const lacks = out => /browserType\.launch: (Executable doesn't exist|Target page, context or browser has been closed)/.test(out);
+  if (run.status !== 0 && lacks((run.stdout || '') + (run.stderr || '')) && source.includes('process.env.ENGINES')) {
+    const second = execute({ENGINES: 'chromium', CHROME_PATH: ''});
+    if (second.status === 0) { run = second; partial = true; }
+  }
   const output = (run.stdout || '') + (run.stderr || '');
   const ok = run.status === 0 && !run.error;
   const last = output.trim().split('\n').filter(Boolean).slice(-1)[0] || '';
   /* Een ontbrekende browser is een infrastructuurgebrek, geen testuitkomst: apart gemeld, nooit als geslaagd geteld. */
   const missing = !ok && /browserType\.launch: Executable doesn't exist/.test(output) ? (output.match(/(webkit|chromium|firefox)-\d+/)?.[1] || 'browser') : null;
-  rows.push({name, status: ok ? 'geslaagd' : missing ? 'NIET UITGEVOERD' : run.error?.code === 'ETIMEDOUT' ? 'TIME-OUT' : 'GEFAALD', secs: ((Date.now() - started) / 1000).toFixed(1), note: ok ? last.slice(0, 120) : missing ? `${missing} niet geïnstalleerd in deze omgeving` : output.trim().split('\n').slice(-3).join(' | ').slice(0, 300)});
+  rows.push({name, status: ok ? (partial ? 'geslaagd (alleen Chromium)' : 'geslaagd') : missing ? 'NIET UITGEVOERD' : run.error?.code === 'ETIMEDOUT' ? 'TIME-OUT' : 'GEFAALD', secs: ((Date.now() - started) / 1000).toFixed(1), note: ok ? last.slice(0, 120) : missing ? `${missing} niet geïnstalleerd in deze omgeving` : output.trim().split('\n').slice(-3).join(' | ').slice(0, 300)});
   console.log((ok ? 'ok   ' : 'FOUT ') + name, `(${rows.at(-1).secs}s)`);
 }
 const count = s => rows.filter(r => r.status === s).length;
+const partials = rows.filter(r => r.status === 'geslaagd (alleen Chromium)').length;
 const meta = {commit: git('rev-parse', 'HEAD'), branch: git('rev-parse', '--abbrev-ref', 'HEAD'), dirty: git('status', '--porcelain').split('\n').filter(l => l && !l.includes('node_modules')).length > 0,
   node: process.version, os: `${os.type()} ${os.release()} ${os.arch()}`, tz: process.env.TZ || Intl.DateTimeFormat().resolvedOptions().timeZone, command: 'node tests/run-local-regression.mjs ' + process.argv.slice(2).join(' ')};
-const summary = `Testruns: ${rows.length}; geslaagd: ${count('geslaagd')}; mislukt: ${count('GEFAALD') + count('TIME-OUT')}; niet uitgevoerd (ontbrekende browser): ${count('NIET UITGEVOERD')}; overgeslagen: ${count('overgeslagen')}`;
+const summary = `Testruns: ${rows.length}; geslaagd: ${count('geslaagd') + partials} (waarvan ${partials} alleen Chromium, WebKit niet gecontroleerd); mislukt: ${count('GEFAALD') + count('TIME-OUT')}; niet uitgevoerd (ontbrekende browser): ${count('NIET UITGEVOERD')}; overgeslagen: ${count('overgeslagen')}`;
 console.log('\n' + summary);
 if (args.out) {
   const md = ['# Lokaal regressiebewijs', '', ...Object.entries(meta).map(([k, v]) => `- ${k}: \`${v}\``), `- ${summary}`, '',

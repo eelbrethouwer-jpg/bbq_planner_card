@@ -2,7 +2,7 @@
    bestanden. Meldingen en het wijzigen van recepten of de planning vallen buiten zijn bevoegdheid. */
 import fs from 'node:fs';
 import path from 'node:path';
-import {activeDishes, assessDish, celsius, reading} from './assess.mjs';
+import {activeDishes, assessDish, celsius, reading, summarize} from './assess.mjs';
 
 export const PROBES = {pro: 'sensor.meater_probe_00e865be_', plus: 'sensor.meater_probe_c7dbf045_'};
 const MIN = 60000;
@@ -65,7 +65,7 @@ export class PitmasterAgent {
     for (const [key, entry] of Object.entries(this.state.dishes)) if (now - entry.seenAt > 36 * 60 * MIN) delete this.state.dishes[key];
     for (const [base, coupling] of Object.entries(this.state.current)) if (!this.state.dishes[coupling.key ?? coupling]) delete this.state.current[base];
     writeJson(this.stateFile, this.state);
-    return this.#status({status: results.length ? 'watching' : 'idle', sessionUpdatedAt: session?.updatedAt ?? null, dishes: results, accuracy: this.accuracy()});
+    return this.#status({status: results.length ? 'watching' : 'idle', sessionUpdatedAt: session?.updatedAt ?? null, dishes: results, summary: summarize(results, this.timeZone), accuracy: this.accuracy()});
   }
   #dish(plan, created, dish, all, states, now) {
     /* Een meetreeks hoort bij één sessie, één keer op de BBQ en één koppeling van een thermometer. Iedere nieuwe

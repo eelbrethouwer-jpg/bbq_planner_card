@@ -102,7 +102,7 @@ export function assessDish({plan, dish, points, live, now, timeZone = 'Europe/Am
     manual: Array.isArray(dish.manual?.points) ? dish.manual.points.filter(p => Number(p?.t) >= Number(dish.startedAt)) : [],
     grillPlanned: Number(dish.grill) > 0 ? Number(dish.grill) : null, grillNow: dish.manual?.grill ?? null});
   const measured = live?.core != null;
-  const out = {id: String(dish.id), name: String(dish.name ?? '').slice(0, 60), target, core: measured ? live.core : null,
+  const out = {id: String(dish.id), name: String(dish.name ?? '').slice(0, 60), kamado: ['large', 'small', 'all'].includes(dish.kamado) ? dish.kamado : null, target, core: measured ? live.core : null,
     serveAt: serve, readyAt: null, cookEnd: null, diffMin: null, source: est.source, level: 'no_data', advice: null};
   if (overdue(plan, dish, now, timeZone)) {
     out.level = 'uncertain';
@@ -124,4 +124,33 @@ export function assessDish({plan, dish, points, live, now, timeZone = 'Europe/Am
   else if (out.diffMin < -toleranceMin - 20) { out.level = 'early'; out.advice = `Verwacht ongeveer ${-out.diffMin} min voor de serveertijd. Houd rekening met langer warm houden.`; }
   else out.level = 'on_track';
   return out;
+}
+
+/* Overzicht over alle lopende gerechten: per serveertijd, per kamado en het kritieke gerecht. Alleen gerechten met een
+   bruikbare schatting tellen mee; onzekere gerechten worden benoemd maar nooit "op schema" genoemd. Geen advies over
+   voedselveiligheid. */
+export function summarize(dishes, timeZone = 'Europe/Amsterdam') {
+  const count = level => dishes.filter(d => d.level === level).length;
+  const estimated = dishes.filter(d => d.readyAt !== null && d.serveAt !== null);
+  const unknown = dishes.filter(d => !['on_track', 'late', 'early', 'reached'].includes(d.level));
+  const late = estimated.filter(d => d.diffMin > 0).sort((a, b) => b.diffMin - a.diffMin);
+  const clock = t => new Intl.DateTimeFormat('nl-NL', {timeZone, hour: '2-digit', minute: '2-digit'}).format(t);
+  /* Gerechten met dezelfde serveertijd horen samen klaar te zijn: het laatste gerecht bepaalt het gezamenlijke moment. */
+  const groups = new Map();
+  for (const d of dishes) if (d.serveAt !== null) (groups.get(d.serveAt) ?? groups.set(d.serveAt, []).get(d.serveAt)).push(d);
+  const shared = [...groups.entries()].filter(([, list]) => list.length > 1).map(([serveAt, list]) => {
+    const complete = list.every(d => d.readyAt !== null || d.level === 'reached');
+    const last = complete ? Math.max(...list.map(d => d.readyAt ?? serveAt)) : null;
+    return {serveAt, dishes: list.map(d => d.name), allEstimated: complete, readyAt: last, diffMin: last === null ? null : Math.round((last - serveAt) / MIN)};
+  });
+  const kamados = {};
+  for (const d of dishes) { const key = d.kamado ?? 'onbekend'; (kamados[key] ??= {dishes: 0, late: 0, unknown: 0}).dishes++; if (d.diffMin > 0) kamados[key].late++; if (unknown.includes(d)) kamados[key].unknown++; }
+  const parts = [];
+  if (count('on_track') + count('early')) parts.push(`${count('on_track') + count('early')} op schema`);
+  if (late.length) parts.push(`${late.filter(d => d.level === 'late').length} te laat (kritiek: ${late[0].name}, ongeveer ${late[0].diffMin} min)`);
+  if (count('reached')) parts.push(`${count('reached')} richtkern bereikt`);
+  if (unknown.length) parts.push(`${unknown.length} zonder betrouwbare schatting (geen advies)`);
+  const text = dishes.length ? `${dishes.length} gerecht${dishes.length > 1 ? 'en' : ''}: ${parts.join(', ') || 'nog geen schatting'}.` : 'Geen lopende bereidingen.';
+  return {text, critical: late[0] ? {name: late[0].name, diffMin: late[0].diffMin, readyAt: late[0].readyAt, readyAtLocal: clock(late[0].readyAt)} : null, shared, kamados,
+    unknown: unknown.map(d => ({name: d.name, level: d.level}))};
 }

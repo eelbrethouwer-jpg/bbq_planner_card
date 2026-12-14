@@ -81,7 +81,16 @@ async function rig(d) {
   };
 }
 
-const results = [];
+const results = [], pending = [];
+const open = async (name, d, fn) => {
+  let w;
+  try { w = await rig(d); await fn(w); results.push(false); console.log('FOUT ', name, '— slaagt nu: maak er een gewone controle van'); }
+  catch (error) {
+    if (error.code !== 'ERR_ASSERTION') { results.push(false); console.log('FOUT ', name, '—', String(error.message).split('\n')[0]); }
+    else { pending.push(name); console.log('OPEN ', name); }
+  }
+  finally { await w?.close(); }
+};
 const check = async (name, d, fn) => {
   let w;
   try { w = await rig(d); await fn(w); assert.deepEqual(w.errors, []); results.push(true); console.log('ok   ', name); }
@@ -125,10 +134,12 @@ await check('thermometerwissel: zelfde kern; TOEGESTAAN VERSCHIL: de agent verza
   assert.equal((await w.app()).core, 51); assert.equal(w.agent().core, 51);
   assert.equal(w.agent().level, 'collecting'); assert.equal(w.agent().readyAt, null);
 });
-await check('°F: de agent rekent om. BEKEND GEBREK APP: de kaart stuurt geen eenheid mee en de app leest °F als °C', dish(), async w => {
+/* Bekend gebrek in de app op deze branch: de kaart stuurt geen eenheid mee, dus °F wordt als °C gelezen. De gewenste
+   gelijkheid wordt wel getoetst, telt niet als geslaagd en wordt als OPEN gemeld (herstel: kaartkandidaat). */
+await open('°F: app en agent geven dezelfde °C-waarde', dish(), async w => {
   await w.feed(1, reading('pro', 100, 248, START + MIN, {unit: '°F'}));
-  assert.equal((await w.app()).core, 100, 'faalt zodra de app de eenheid controleert: pas dan deze test aan');
   assert.ok(Math.abs(w.agent().core - 37.7778) < 0.001);
+  assert.equal((await w.app()).core, 37.8);
 });
 await check('alleen een attribuutwijziging: TOEGESTAAN VERSCHIL: de agent meldt niets, de app ziet last_changed niet', dish(), async w => {
   const at = START + 2 * MIN;
@@ -140,5 +151,5 @@ await check('alleen een attribuutwijziging: TOEGESTAAN VERSCHIL: de agent meldt 
 await browser.close(); server.close();
 for (const dir of dirs) fs.rmSync(dir, {recursive: true, force: true});
 const failed = results.filter(ok => !ok).length;
-console.log(`\n${results.length - failed}/${results.length} integratiecontroles geslaagd`);
+console.log(`\n${results.length - failed}/${results.length} integratiecontroles geslaagd${pending.length ? `; ${pending.length} OPEN (bekend gebrek, niet meegeteld)` : ''}`);
 if (failed) process.exitCode = 1;

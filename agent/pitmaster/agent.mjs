@@ -76,7 +76,8 @@ export class PitmasterAgent {
     if (typeof coupling === 'string') coupling = {prefix: coupling.slice(base.length + 1), n: 0, key: coupling};
     if (!coupling || coupling.prefix !== prefix) {
       const n = coupling ? coupling.n + 1 : 0;
-      coupling = {prefix, n, key: n ? `${base}|${prefix}|${n}` : `${base}|${prefix}`};
+      /* Na een wissel telt alleen wat na het koppelen is gemeten: de thermometer kan net nog ergens anders in zitten. */
+      coupling = {prefix, n, key: n ? `${base}|${prefix}|${n}` : `${base}|${prefix}`, ...(n ? {since: now} : {})};
     }
     this.state.current[base] = coupling;
     const key = coupling.key;
@@ -87,22 +88,27 @@ export class PitmasterAgent {
     let live = unique ? reading(states[prefix + 'interne_temperatuur'], now) : {core: null, reason: prefix ? 'Thermometer aan meer gerechten gekoppeld' : 'Geen thermometer gekoppeld'};
     /* Geen waarde die al bestond vóór deze keer op de BBQ, ook niet als HA haar opnieuw meldt of bijwerkt. */
     if (live.core !== null && !(live.changed >= Number(dish.startedAt))) live = {core: null, reason: 'Nog geen nieuwe meting sinds de start'};
+    if (live.core !== null && coupling.since && !(live.changed >= coupling.since)) live = {core: null, reason: 'Nog geen nieuwe meting sinds het koppelen'};
+    const from = Math.max(Number(dish.startedAt), coupling.since ?? 0);
     const target = Number(dish.core) > 0 ? Number(dish.core) : null;
     /* Eenmaal onderbroken of klaar blijft zo: een stijgende temperatuur bewijst niet dat het dezelfde bereiding is. */
     if (live.core !== null && !entry.ended) {
       const last = entry.points.at(-1);
-      if (last && entry.done && target !== null && live.core < target - 15) entry.ended = 'finished';
+      /* Een daling na het doel kan uit het vlees halen zijn, maar ook gewoon afkoelen met de thermometer erin. */
+      if (last && entry.done && target !== null && live.core < target - 15) entry.ended = 'cooled';
       else if (last && !entry.done && live.core <= last.core - 25) entry.ended = 'interrupted';
-      if (!entry.ended) this.#sample(entry, live, states[prefix + 'omgevingstemperatuur'], Number(dish.startedAt), now);
+      if (!entry.ended) this.#sample(entry, live, states[prefix + 'omgevingstemperatuur'], from, now);
     }
     if (entry.ended) {
       const result = assessDish({plan, dish, points: [], live: {core: null}, now, timeZone: this.timeZone, toleranceMin: this.toleranceMin});
-      Object.assign(result, {level: entry.ended, readyAt: null, cookEnd: null, diffMin: null, advice: null,
-        note: entry.ended === 'finished' ? 'Bereiding klaar; de thermometer is niet meer aan dit gerecht gekoppeld' : 'Meetreeks onderbroken door een plotse daling. Bevestig dat de thermometer in dit gerecht zit: kies in de app eerst geen MEATER en daarna weer deze'});
+      /* 'finished' is de oude naam in opgeslagen reeksen. */
+      const cause = entry.ended === 'interrupted' ? 'Meetreeks onderbroken door een plotse daling' : 'Richtkern was bereikt; daarna daalde de temperatuur';
+      Object.assign(result, {level: 'interrupted', readyAt: null, cookEnd: null, diffMin: null, advice: null,
+        note: cause + '. Controleer het gerecht. Zit de thermometer er nog in, bevestig dat dan: kies in de app eerst geen MEATER en daarna weer deze'});
       return result;
     }
     const result = assessDish({plan, dish, points: unique ? entry.points : [], live, now, timeZone: this.timeZone, toleranceMin: this.toleranceMin});
-    if (entry.switched && result.readyAt === null && result.level !== 'reached') result.note = 'Thermometer gewisseld; er worden opnieuw meetpunten verzameld';
+    if (entry.switched && result.readyAt === null && result.level !== 'reached') { if (live.core !== null) result.note = 'Thermometer gewisseld; er worden opnieuw meetpunten verzameld'; }
     else entry.switched = false;
     /* Nauwkeurigheid: eerste eigen schatting tegenover het moment waarop de richtkern echt bereikt werd. */
     if (result.cookEnd !== null && !entry.first) entry.first = {at: now, cookEnd: result.cookEnd};

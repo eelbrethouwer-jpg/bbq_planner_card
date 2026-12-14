@@ -3,7 +3,7 @@ ok    °C, reverse sear
 ok    °C, handmatige invoer
 ok    verouderde data: geen van beide geeft een schatting uit de meting
 ok    thermometerwissel: zelfde kern; TOEGESTAAN VERSCHIL: de agent verzamelt opnieuw
-ok    °F: de agent rekent om. BEKEND GEBREK APP: de kaart stuurt geen eenheid mee en de app leest °F als °C
+OPEN  °F: app en agent geven dezelfde °C-waarde
 ok    alleen een attribuutwijziging: TOEGESTAAN VERSCHIL: de agent meldt niets, de app ziet last_changed niet
 
-7/7 integratiecontroles geslaagd
+6/6 integratiecontroles geslaagd; 1 OPEN (bekend gebrek, niet meegeteld)

@@ -62,7 +62,8 @@ export function reading(state, now) {
   const {value: core, reason} = celsius(state);
   if (core === null) return {core: null, reason};
   if (core < 0 || core > 120) return {core: null, reason: 'Meetwaarde buiten bereik'};
-  const at = Date.parse(state.last_reported || state.last_updated || ''), since = Date.parse(state.last_changed || '');
+  /* Zonder last_reported is alleen last_changed bewijs van een meting: last_updated verschuift ook door een attribuut. */
+  const at = Date.parse(state.last_reported || state.last_changed || ''), since = Date.parse(state.last_changed || '');
   const changed = Number.isFinite(since) ? since : null;
   if (!Number.isFinite(at) || at > now + MIN) return {core: null, reason: 'Sensor zonder geldig tijdstip'};
   if (now - at > FRESH_MS) return {core: null, reason: 'Meting ouder dan 5 minuten', at};

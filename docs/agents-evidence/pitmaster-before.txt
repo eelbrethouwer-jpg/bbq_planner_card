@@ -1,0 +1,18 @@
+FOUT  PITMASTER-01 meting van vóór de start meldt geen bereikt doel — Expected values to be strictly equal:
+FOUT  PITMASTER-01 herhaald gemelde oude waarde telt niet; een nieuwe meting na de start wel — Expected values to be strictly equal:
+ok    PITMASTER-01 oude handmatige invoer en ontbrekende starttijd geven niets
+FOUT  PITMASTER-02 Fahrenheit wordt omgerekend; zonder of met onbekende eenheid geen waarde — The expression evaluated to a falsy value:
+FOUT  PITMASTER-02 eenhedenverwisseling meldt geen bereikt doel en een reeks blijft in °C — Expected "actual" to be strictly unequal to:
+FOUT  PITMASTER-03 lange bereiding blijft gevolgd; verlaten of afgeronde sessies niet — serveertijd 20:00 is dan ruim 12 uur voorbij
+FOUT  PITMASTER-03 probe in een ander stuk na afloop of een plotse val: geen koppeling aan de oude bereiding — Expected values to be strictly equal:
+FOUT  PITMASTER-03 een nieuwe sessie met dezelfde probe begint een nieuwe reeks, ook na herstart — Expected values to be strictly equal:
+FOUT  PITMASTER-04 thermometerwissel: aparte reeksen en zichtbare melding — Expected values to be strictly equal:
+ok    PITMASTER-04 twee gerechten op één probe en een ontbrekende probe geven geen waarde
+FOUT  PITMASTER-05 zelfde ETA als de app: pulled pork met stall — kooktijd
+FOUT  PITMASTER-05 zelfde ETA als de app: reverse sear — kooktijd
+FOUT  PITMASTER-05 zelfde ETA als de app: snel stijgend — kooktijd
+FOUT  PITMASTER-05 zelfde ETA als de app: met handmatige punten — kooktijd
+ok    PITMASTER-05 zelfde ETA als de app: te weinig meetpunten
+ok    PITMASTER-05 ontbrekende, verouderde en zomertijdgevallen
+
+4/16 herstelcontroles geslaagd

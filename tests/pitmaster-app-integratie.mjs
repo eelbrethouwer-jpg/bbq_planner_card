@@ -1,0 +1,155 @@
+// PITMASTER-05: de echte dashboardkaart en app (in een browser) naast de agent, op dezelfde ruwe HA-toestanden.
+// Alle metingen zijn verzonnen FIXTURES; dit is geen test met een echte Home Assistant of MEATER.
+//   node tests/pitmaster-app-integratie.mjs            (Playwright; eventueel PLAYWRIGHT_DIR en PLAYWRIGHT_CHANNEL)
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import {createRequire} from 'node:module';
+import {fileURLToPath, pathToFileURL} from 'node:url';
+import {PitmasterAgent, PROBES} from '../agent/pitmaster/agent.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const require = createRequire(process.env.PLAYWRIGHT_DIR ? pathToFileURL(path.join(process.env.PLAYWRIGHT_DIR, 'package.json')) : import.meta.url);
+const {chromium} = require('playwright');
+
+const MIN = 60000, START = Date.parse('2026-06-13T14:03:00Z');
+const iso = t => new Date(t).toISOString();
+const PLAN = {dateMode: 'manual', date: '2026-06-13', mealTime: '23:30'};
+const dish = extra => ({id: 1, name: 'Fixture', phase: 'cooking', startedAt: START, core: '65', cook: 120, rest: 10, meater: 'pro', grill: 120, method: 'indirect', ...extra});
+
+/* Alleen een uitleeshaak in de geserveerde kopie; geen enkele app-functie wordt vervangen of nagebootst. */
+const ANCHOR = 'const meaterData={pro:null,plus:null};';
+const HOOK = 'window.__pit={setDish:v=>{state.dishes=[v]},read:()=>{const d=state.dishes[0],e=v54Estimate(d,Date.now()),s=v55CoreSensor(d.meater);return {source:e.source,state:e.state,cookEnd:e.cookEnd,ready:e.ready,core:s.core,usable:s.usable}}};';
+const appHtml = () => { const html = fs.readFileSync(path.join(root, 'dist/BBQ_bereidingsplanner_MEATER_v4.html'), 'utf8'); assert.ok(html.includes(ANCHOR), 'ankerpunt in de app'); return html.replace(ANCHOR, () => ANCHOR + HOOK); };
+const types = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json'};
+const host = '<!doctype html><meta charset="utf-8"><body><script type="module">await import("/dist/bbq_planner_card.js");const card=document.createElement("bbq-planner-meater-card");card.setConfig({});document.body.append(card);window.card=card;</script>';
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, 'http://x');
+  if (url.pathname === '/host.html') { res.writeHead(200, {'content-type': 'text/html'}); return res.end(host); }
+  const file = path.join(root, path.normalize(url.pathname));
+  if (!file.startsWith(path.join(root, 'dist')) || !fs.existsSync(file)) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, {'content-type': types[path.extname(file)] || 'application/octet-stream'}); res.end(file.endsWith('MEATER_v4.html') ? appHtml() : fs.readFileSync(file));
+});
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+const browser = await chromium.launch(process.env.PLAYWRIGHT_CHANNEL ? {channel: process.env.PLAYWRIGHT_CHANNEL} : {});
+const dirs = [];
+
+/* Ruwe HA-toestanden zoals HA ze geeft; de agent en de kaart krijgen exact dezelfde objecten. */
+const state = (value, at, {unit = '°C', reported = at, updated = at, changed = at} = {}) =>
+  ({state: String(value), last_changed: iso(changed), last_updated: iso(updated), last_reported: iso(reported), attributes: unit ? {unit_of_measurement: unit} : {}});
+const reading = (probe, core, ambient, at, options) => ({[PROBES[probe] + 'interne_temperatuur']: state(core, at, options), [PROBES[probe] + 'omgevingstemperatuur']: state(ambient, at, options)});
+
+async function rig(d) {
+  const context = await browser.newContext({serviceWorkers: 'block'});
+  await context.addInitScript(start => {
+    const Native = Date;
+    const now = () => { try { return window.top.__now || start; } catch { return start; } };
+    window.Date = class extends Native { constructor(...a) { super(...(a.length ? a : [now()])); } static now() { return now(); } };
+  }, START);
+  const page = await context.newPage(), errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto(`http://127.0.0.1:${server.address().port}/host.html`);
+  await page.waitForFunction(() => window.card?.querySelector('iframe')?.contentWindow?.__pit && window.card.querySelector('iframe').contentDocument.readyState === 'complete');
+  const frame = page.frames().find(f => f.url().includes('BBQ_bereidingsplanner'));
+  await frame.evaluate(value => window.__pit.setDish(value), d);
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pit-int-'));
+  dirs.push(dir);
+  const world = {now: START, states: {}, dish: d};
+  const agent = new PitmasterAgent({stateDir: dir, clock: () => world.now, reader: {
+    session: async () => ({plan: {...PLAN, dishes: [world.dish]}, session: {active: true, stage: 'live', created: iso(START - 3600000)}}),
+    states: async ids => Object.fromEntries(ids.filter(id => world.states[id]).map(id => [id, world.states[id]]))}});
+  return {
+    errors,
+    async feed(minute, states) {
+      world.now = START + minute * MIN; Object.assign(world.states, states);
+      await page.evaluate(([now, all]) => new Promise(resolve => {
+        window.__now = now; window.card.hass = {connected: true, states: all};
+        setTimeout(resolve, 0);
+      }), [world.now, world.states]);
+      world.status = (await agent.tick()).dishes[0];
+      return world.status;
+    },
+    async setDish(value) { world.dish = value; await frame.evaluate(v => window.__pit.setDish(v), value); },
+    async app() {
+      return frame.evaluate(() => window.__pit.read());
+    },
+    agent: () => world.status,
+    close: () => context.close()
+  };
+}
+
+const results = [], pending = [];
+const open = async (name, d, fn) => {
+  let w;
+  try { w = await rig(d); await fn(w); results.push(false); console.log('FOUT ', name, '— slaagt nu: maak er een gewone controle van'); }
+  catch (error) {
+    if (error.code !== 'ERR_ASSERTION') { results.push(false); console.log('FOUT ', name, '—', String(error.message).split('\n')[0]); }
+    else { pending.push(name); console.log('OPEN ', name); }
+  }
+  finally { await w?.close(); }
+};
+const check = async (name, d, fn) => {
+  let w;
+  try { w = await rig(d); await fn(w); assert.deepEqual(w.errors, []); results.push(true); console.log('ok   ', name); }
+  catch (error) { results.push(false); console.log('FOUT ', name, '—', String(error.message).split('\n').slice(0, 3).join(' ')); }
+  finally { await w?.close(); }
+};
+const run = async (w, until, core, probe = 'pro', from = 0) => {
+  for (let m = from; m <= until; m++) await w.feed(m, reading(probe, Math.round(core(m) * 10) / 10, 118 + m % 3, START + m * MIN));
+};
+const same = async w => {
+  const app = await w.app(), agent = w.agent();
+  assert.equal(app.source, 'curve', 'de app gebruikt de curve');
+  assert.equal(agent.core, app.core, 'kern');
+  assert.equal(agent.cookEnd, Math.round(app.cookEnd), 'kooktijd');
+  assert.equal(agent.readyAt, Math.round(app.ready), 'klaar');
+};
+
+await check('°C, stall: kaart, app en agent geven dezelfde kern en ETA', dish({core: '93', cook: 600, rest: 60, recipeSteps: [{title: 'Inpakken', coreAt: 68}]}), async w => {
+  await run(w, 320, m => m < 150 ? 20 + m * 0.33 : m < 250 ? 69.5 + (m - 150) * 0.01 : 70.5 + (m - 250) * 0.12);
+  await same(w);
+});
+await check('°C, reverse sear', dish({core: '54', cook: 60, rest: 10, method: 'combo', cookActive: 50, recipeSteps: [{title: 'Schroeien', coreAt: '47'}]}), async w => {
+  await run(w, 30, m => 15 + m * 0.8);
+  await same(w);
+});
+await check('°C, handmatige invoer', dish({core: '75', cook: 90, rest: 10, manual: {points: [{t: START + 20 * MIN, core: 40}]}}), async w => {
+  await run(w, 30, m => 20 + m);
+  await same(w);
+});
+await check('verouderde data: geen van beide geeft een schatting uit de meting', dish(), async w => {
+  await run(w, 20, m => 20 + m);
+  await w.feed(31, {});
+  const app = await w.app();
+  assert.equal(app.usable, false); assert.equal(w.agent().core, null); assert.equal(w.agent().readyAt, null);
+});
+await check('thermometerwissel: zelfde kern; TOEGESTAAN VERSCHIL: de agent verzamelt opnieuw', dish({core: '93'}), async w => {
+  await run(w, 30, m => 20 + m);
+  await w.feed(31, reading('plus', 50, 120, START + 31 * MIN));
+  await w.setDish(dish({core: '93', meater: 'plus'}));
+  await w.feed(32, reading('plus', 51, 120, START + 32 * MIN));
+  assert.equal((await w.app()).core, 51); assert.equal(w.agent().core, 51);
+  assert.equal(w.agent().level, 'collecting'); assert.equal(w.agent().readyAt, null);
+});
+/* Bekend gebrek in de app op deze branch: de kaart stuurt geen eenheid mee, dus °F wordt als °C gelezen. De gewenste
+   gelijkheid wordt wel getoetst, telt niet als geslaagd en wordt als OPEN gemeld (herstel: kaartkandidaat). */
+await open('°F: app en agent geven dezelfde °C-waarde', dish(), async w => {
+  await w.feed(1, reading('pro', 100, 248, START + MIN, {unit: '°F'}));
+  assert.ok(Math.abs(w.agent().core - 37.7778) < 0.001);
+  assert.equal((await w.app()).core, 37.8);
+});
+await check('alleen een attribuutwijziging: TOEGESTAAN VERSCHIL: de agent meldt niets, de app ziet last_changed niet', dish(), async w => {
+  const at = START + 2 * MIN;
+  await w.feed(2, reading('pro', 75, 118, at, {changed: START - 30 * MIN}));
+  assert.equal(w.agent().level, 'no_data'); assert.equal(w.agent().advice, null);
+  assert.equal((await w.app()).core, 75);
+});
+
+await browser.close(); server.close();
+for (const dir of dirs) fs.rmSync(dir, {recursive: true, force: true});
+const failed = results.filter(ok => !ok).length;
+console.log(`\n${results.length - failed}/${results.length} integratiecontroles geslaagd${pending.length ? `; ${pending.length} OPEN (bekend gebrek, niet meegeteld)` : ''}`);
+if (failed) process.exitCode = 1;

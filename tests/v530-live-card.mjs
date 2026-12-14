@@ -45,7 +45,7 @@ function boot({wakeLock=false}={}){
   const slot=(id,key)=>card(id)?.querySelector('[data-v5-slot="'+key+'"]');
   const tick=()=>w.__intervals[1000].forEach(fn=>fn());
   const stamp=()=>new w.Date(w.__testNow-2000).toISOString();
-  const sensor=v=>({state:String(v),last_updated:stamp()});
+  const sensor=v=>({state:String(v),last_updated:stamp(),last_changed:stamp()});
   // MEATER without a cook in the MEATER app: target, status and remaining are unavailable.
   const idle=(core,ambient)=>({internal:sensor(core),ambient:sensor(ambient),target:sensor('unavailable'),status:sensor('unavailable'),
     cooking:sensor('off'),peak:sensor('unavailable'),remaining:sensor('unavailable'),elapsed:sensor('unavailable')});

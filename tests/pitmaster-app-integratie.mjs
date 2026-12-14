@@ -21,7 +21,7 @@ const dish = extra => ({id: 1, name: 'Fixture', phase: 'cooking', startedAt: STA
 
 /* Alleen een uitleeshaak in de geserveerde kopie; geen enkele app-functie wordt vervangen of nagebootst. */
 const ANCHOR = 'const meaterData={pro:null,plus:null};';
-const HOOK = 'window.__pit={setDish:v=>{state.dishes=[v]},read:()=>{const d=state.dishes[0],e=v54Estimate(d,Date.now()),s=v55CoreSensor(d.meater);return {source:e.source,state:e.state,cookEnd:e.cookEnd,ready:e.ready,core:s.core,usable:s.usable,ambient:meaterNum(meaterData[d.meater]?.ambient)}}};';
+const HOOK = 'window.__pit={setDish:v=>{state.dishes=[v]},read:()=>{const d=state.dishes[0],e=v54Estimate(d,Date.now()),s=v55CoreSensor(d.meater,Date.now(),d);return {source:e.source,state:e.state,cookEnd:e.cookEnd,ready:e.ready,core:s.core,usable:s.usable,ambient:meaterNum(meaterData[d.meater]?.ambient)}}};';
 const appHtml = () => { const html = fs.readFileSync(path.join(root, 'dist/BBQ_bereidingsplanner_MEATER_v4.html'), 'utf8'); assert.ok(html.includes(ANCHOR), 'ankerpunt in de app'); return html.replace(ANCHOR, () => ANCHOR + HOOK); };
 const types = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json'};
 const host = '<!doctype html><meta charset="utf-8"><body><script type="module">await import("/dist/bbq_planner_card.js");const card=document.createElement("bbq-planner-meater-card");card.setConfig({});document.body.append(card);window.card=card;</script>';
@@ -176,11 +176,39 @@ await check('geen onterechte gaarheid: 140 °F is 60 °C, ver onder het doel van
   const app = await w.app();
   assert.notEqual(app.state, 'reached'); assert.notEqual(w.agent().level, 'reached'); assert.equal(app.core, w.agent().core);
 });
-await check('alleen een attribuutwijziging: TOEGESTAAN VERSCHIL: de agent meldt niets, de app ziet last_changed niet', dish(), async w => {
-  const at = START + 2 * MIN;
-  await w.feed(2, reading('pro', 75, 118, at, {changed: START - 30 * MIN}));
-  assert.equal(w.agent().level, 'no_data'); assert.equal(w.agent().advice, null);
-  assert.equal((await w.app()).core, 75);
+/* PITMASTER-06: de app volgt de agent. Een waarde die al bestond vóór de bereiding of vóór het koppelen telt niet,
+   ook niet als HA haar opnieuw meldt of alleen een attribuut wijzigt (last_updated verschuift, last_changed niet). */
+const stale = (probe, core, at, changed) => reading(probe, core, 118, at, {changed, updated: at, reported: at});
+await check('PITMASTER-06 attribuutwijziging: een oude waarde van vóór de start blijft ongeldig in app én agent', dish(), async w => {
+  await w.feed(2, stale('pro', 75, START + 2 * MIN, START - 30 * MIN));
+  const app = await w.app();
+  assert.equal(app.core, null, 'app'); assert.equal(w.agent().core, null, 'agent'); assert.equal(w.agent().advice, null);
+  assert.notEqual(app.state, 'reached');
+});
+await check('PITMASTER-06 oude waarde boven de richtkern geeft geen "bereikt" in app of agent', dish({core: '65'}), async w => {
+  await w.feed(2, stale('pro', 80, START + 2 * MIN, START - 45 * MIN));
+  const app = await w.app();
+  assert.notEqual(app.state, 'reached'); assert.notEqual(w.agent().level, 'reached'); assert.equal(app.core, null);
+  // Zodra de waarde na de start echt verandert, telt ze wél.
+  await w.feed(3, reading('pro', 66, 118, START + 3 * MIN));
+  assert.equal((await w.app()).core, 66); assert.equal(w.agent().level, 'reached');
+});
+await check('PITMASTER-06 na het koppelen van een andere thermometer telt een oude waarde van die thermometer niet', dish({core: '93'}), async w => {
+  for (let m = 0; m <= 10; m++) await w.feed(m, reading('plus', 40 + m, 118, START + m * MIN));
+  await w.setDish(dish({core: '93', meater: 'plus'}));
+  assert.equal((await w.app()).core, 50, 'plus was vanaf het begin gekoppeld');
+  // De Pro wordt gekoppeld; zijn laatste waarde stamt van vóór dat moment.
+  await w.feed(11, reading('pro', 90, 118, START + 5 * MIN));
+  await w.setDish(dish({core: '93', meater: 'pro'}));
+  await w.feed(12, {});
+  assert.equal((await w.app()).core, null, 'app: waarde van vóór de koppeling');
+  assert.equal(w.agent().core, null, 'agent');
+  await w.feed(13, reading('pro', 91, 118, START + 13 * MIN));
+  assert.equal((await w.app()).core, 91); assert.equal(w.agent().core, 91);
+});
+await check('PITMASTER-06 een gewone, verse meting na de start blijft gewoon werken (Live Cooking)', dish(), async w => {
+  await run(w, 20, m => 20 + m);
+  assert.equal((await w.app()).usable, true); assert.equal((await w.app()).core, w.agent().core);
 });
 
 await browser.close(); server.close();

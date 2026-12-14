@@ -2,6 +2,10 @@
 
 > Actueel gepubliceerd: [v5.6.0](https://github.com/eelbrethouwer-jpg/bbq_planner_card/releases/tag/v5.6.0) (17 november 2026). Een open PR is nog geen gepubliceerde versie.
 
+## v5.18.2 — oude temperaturen tellen niet mee (releasekandidaat, niet gepubliceerd)
+- PITMASTER-06: een waarde van vóór de start of het koppelen geeft geen "bereikt" of schatting; `last_changed` wordt meegestuurd; onzekerheid wordt getoond.
+- PITMASTER-07: historie per meetpunt met eigen eenheid; onbekend wordt weggelaten; ontbrekend wordt nooit nul.
+
 ## v5.18.1 — temperatuureenheid van de thermometer (voorstel, niet gepubliceerd)
 - Kaart: temperaturen gaan alleen met een bekende eenheid naar de planner; °F wordt omgerekend, een andere of ontbrekende eenheid geeft geen waarde.
 

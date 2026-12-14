@@ -1,9 +1,9 @@
-/* BBQ-bereidingsplanner v5.18.1 — HACS/Home Assistant live bridge.
+/* BBQ-bereidingsplanner v5.18.2 — HACS/Home Assistant live bridge.
    Alleen publiek bekende entiteitsnamen, GEEN wachtwoorden / API-tokens.
    Deze custom Lovelace-kaart gebruikt de bestaande ingelogde Home Assistant-sessie. */
 (() => {
   'use strict';
-  const SOURCE=new URL('./BBQ_bereidingsplanner_MEATER_v4.html?v=5.18.1', import.meta.url).href;
+  const SOURCE=new URL('./BBQ_bereidingsplanner_MEATER_v4.html?v=5.18.2', import.meta.url).href;
   const PROBES={
     pro:'sensor.meater_probe_00e865be_',
     plus:'sensor.meater_probe_c7dbf045_'
@@ -270,7 +270,8 @@
           const item=this._hass.states[prefix+suffix];
           // last_reported (HA >= 2024.3) is only forwarded when the frontend provides it; today's hass.states does not.
           result[field]=item?{state:offline?'unavailable':TEMPERATURES.has(field)?inCelsius(item.state,item.attributes?.unit_of_measurement):item.state,last_updated:item.last_updated,
-            ...(typeof item.last_reported==='string'&&item.last_reported?{last_reported:item.last_reported}:{})}:null;
+            ...(typeof item.last_reported==='string'&&item.last_reported?{last_reported:item.last_reported}:{}),
+            ...(typeof item.last_changed==='string'&&item.last_changed?{last_changed:item.last_changed}:{})}:null;
         }
         probes[name]=result;
       }
@@ -309,16 +310,21 @@
       if(!ids.length)return;
       this._historyWanted=false;this._historyBusy=true;
       try{
+        // Met attributen: elke rij draagt zijn eigen eenheid (a.unit_of_measurement). Zonder eenheid bij het meetpunt
+        // wordt het punt weggelaten: de huidige eenheid van de sensor zegt niets over een oud meetpunt.
         const response=await connection.sendMessagePromise({type:'history/history_during_period',
           start_time:new Date(Date.now()-3*3600000).toISOString(),entity_ids:ids,
-          minimal_response:true,no_attributes:true,significant_changes_only:false,include_start_time_state:false});
+          minimal_response:false,no_attributes:false,significant_changes_only:false,include_start_time_state:false});
         const probes={pro:{internal:[],ambient:[]},plus:{internal:[],ambient:[]}};
         for(const id of ids){
           const rows=Array.isArray(response?.[id])?response[id].slice(-2000):[];
           for(const row of rows){
-            // De historie komt zonder attributen: de eenheid van de huidige toestand geldt.
-            const t=Math.round(Number(row?.lu)*1000),v=Number(inCelsius(row?.s,states[id]?.attributes?.unit_of_measurement));
-            if(Number.isFinite(t)&&t>0&&Number.isFinite(v))probes[field[id][0]][field[id][1]].push([t,v]);
+            const t=Math.round(Number(row?.lu)*1000);
+            // Ontbrekend of leeg is geen nul: Number(null) en Number('') zijn 0 en mogen nooit een meetpunt worden.
+            const raw=row?.s,numeric=(typeof raw==='string'&&raw.trim()!==''||typeof raw==='number')?Number(raw):NaN;
+            if(!Number.isFinite(t)||t<=0||!Number.isFinite(numeric))continue;
+            const v=Number(inCelsius(String(raw),row?.a?.unit_of_measurement));
+            if(Number.isFinite(v)&&inCelsius(String(raw),row?.a?.unit_of_measurement)!=='unavailable')probes[field[id][0]][field[id][1]].push([t,v]);
           }
         }
         if(this._iframe?.contentWindow)this._iframe.contentWindow.postMessage({__bbq:'bbq-ha-history-v1',probes},location.origin);

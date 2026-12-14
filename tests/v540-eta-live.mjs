@@ -42,7 +42,7 @@ function boot(opts){
   const slot=(id,key)=>$('[data-v5-dishcard="'+id+'"] [data-v5-slot="'+key+'"]');
   const tick=()=>{w.__intervals[1000].forEach(fn=>fn());};
   const tick30=()=>{w.__intervals[30000].forEach(fn=>fn());};
-  const sensor=v=>({state:String(v),last_updated:new w.Date(w.__testNow-2000).toISOString(),attributes:{unit_of_measurement:'°C'}});
+  const sensor=v=>({state:String(v),last_updated:new w.Date(w.__testNow-2000).toISOString(),last_changed:new w.Date(w.__testNow-2000).toISOString(),attributes:{unit_of_measurement:'°C'}});
   const idle=(core,ambient)=>({internal:sensor(core),ambient:sensor(ambient),target:sensor('unavailable'),status:sensor('unavailable'),
     cooking:sensor('off'),peak:sensor('unavailable'),remaining:sensor('unavailable'),elapsed:sensor('unavailable')});
   const ribeyeOnGrill=()=>{
@@ -212,7 +212,7 @@ const clock=t=>new Date(t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-
     const calls=[];let fail=false;
     const connection={
       sendMessagePromise:async m=>{calls.push(m);if(m.type!=='history/history_during_period')return {value:null};if(fail)throw Error('recorder off');
-        return {[P+'interne_temperatuur']:[{s:'9.5',lu:1794844500.25},{s:'unavailable',lu:1794844530},{s:'10.4',lu:1794844560}],[P+'omgevingstemperatuur']:[{s:'121',lu:1794844500}]};},
+        const a={unit_of_measurement:'°C'};return {[P+'interne_temperatuur']:[{s:'9.5',a,lu:1794844500.25},{s:'unavailable',a,lu:1794844530},{s:'10.4',a,lu:1794844560}],[P+'omgevingstemperatuur']:[{s:'121',a,lu:1794844500}]};},
       subscribeMessage:async()=>()=>{}
     };
     const states={[P+'interne_temperatuur']:{state:'10.4',last_updated:'2026-11-16T15:56:00Z',attributes:{unit_of_measurement:'°C'}},[P+'omgevingstemperatuur']:{state:'121',last_updated:'2026-11-16T15:56:00Z',attributes:{unit_of_measurement:'°C'}}};
@@ -229,7 +229,7 @@ const clock=t=>new Date(t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-
     const plain=v=>JSON.parse(JSON.stringify(v)); // jsdom objects come from another realm
     const q=plain(hist[0]);
     assert.deepEqual(q.entity_ids,[P+'interne_temperatuur',P+'omgevingstemperatuur'],'only existing probe sensors (the Plus is not in hass.states)');
-    assert.equal(q.minimal_response,true);assert.equal(q.no_attributes,true);
+    assert.equal(q.minimal_response,false);assert.equal(q.no_attributes,false,'rijen dragen hun eigen eenheid (PITMASTER-07)');
     assert.equal(q.significant_changes_only,false);assert.equal(q.include_start_time_state,false);
     assert.ok(Math.abs(Date.now()-3*3600000-Date.parse(q.start_time))<60000,'last 3 hours');
     const found=sent.find(x=>x.m.__bbq==='bbq-ha-history-v1'),msg=found&&{m:plain(found.m),o:found.o};
@@ -263,7 +263,8 @@ const clock=t=>new Date(t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-
       w.document.body.appendChild(card);card.setConfig({});
       const sent=[];card._iframe={contentWindow:{postMessage:(m,o)=>sent.push({m,o})},style:{}};
       const P='sensor.meater_probe_00e865be_',id=P+'interne_temperatuur';
-      const connection={sendMessagePromise:async m=>m.type==='history/history_during_period'?{[id]:[{s:'50',lu:1794844500.25},{s:'60',lu:1794844560}]}:{value:null},subscribeMessage:async()=>()=>{}};
+      const rowA=unit===undefined?{}:{unit_of_measurement:unit};
+      const connection={sendMessagePromise:async m=>m.type==='history/history_during_period'?{[id]:[{s:'50',a:rowA,lu:1794844500.25},{s:'60',a:rowA,lu:1794844560}]}:{value:null},subscribeMessage:async()=>()=>{}};
       card.hass={states:{[id]:{state:'60',last_updated:'2026-11-16T15:56:00Z',attributes:unit===undefined?{}:{unit_of_measurement:unit}}},connection};
       card._onMsg({origin:w.location.origin,source:card._iframe.contentWindow,data:{__bbq:'bbq-child-ready-v1'}});
       await new Promise(r=>setTimeout(r,20));
@@ -273,4 +274,39 @@ const clock=t=>new Date(t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-
     }finally{dom.window.close();}
   }
   console.log('PASS PITMASTER-05 HA card history: °F converted, °C unchanged, unknown or missing unit dropped');
+}
+
+// 7. PITMASTER-07: elk historisch meetpunt wordt omgerekend met zijn EIGEN eenheid; een ontbrekende waarde wordt nooit nul.
+{
+  const code=fs.readFileSync('dist/bbq_planner_card.js','utf8').replace('import.meta.url','"https://planner.test.invalid/dist/bbq_planner_card.js"');
+  const F=c=>c*9/5+32;
+  const scenarios=[
+    ['historische °F-rijen met huidige °C-sensor',  '°C',[{s:String(F(50)),unit:'°F',t:1},{s:String(F(60)),unit:'°F',t:2}],[[1794844500250,50],[1794844560000,60]]],
+    ['historische °C-rijen met huidige °F-sensor',  '°F',[{s:'50',unit:'°C',t:1},{s:'60',unit:'°C',t:2}],[[1794844500250,50],[1794844560000,60]]],
+    ['gemengde eenheden binnen één reeks',          '°C',[{s:'50',unit:'°C',t:1},{s:String(F(60)),unit:'°F',t:2}],[[1794844500250,50],[1794844560000,60]]],
+    ['onbekende historische eenheid wordt weggelaten','°C',[{s:'50',unit:'K',t:1},{s:'60',unit:'°C',t:2}],[[1794844560000,60]]],
+    ['ontbrekende historische eenheid wordt weggelaten (de huidige eenheid zegt niets)','°C',[{s:'50',unit:undefined,t:1},{s:'60',unit:'°C',t:2}],[[1794844560000,60]]],
+    ['ontbrekende temperatuur (null, leeg, unavailable) wordt nooit 0','°C',[{s:null,unit:'°C',t:1},{s:'',unit:'°C',t:2},{s:'unavailable',unit:'°C',t:1.5},{s:'61',unit:'°C',t:3}],[[1794844620000,61]]],
+    ['een echte 0 °C blijft een geldig meetpunt','°C',[{s:'0',unit:'°C',t:1},{s:'0',unit:'°F',t:2}],[[1794844500250,0],[1794844560000,-17.77777777777778]]],
+  ];
+  const at=t=>t===1?1794844500.25:t===1.5?1794844530:t===2?1794844560:1794844620;
+  for(const [label,current,rows,expected] of scenarios){
+    const dom=new JSDOM('<!doctype html><body></body>',{url:'https://planner.test.invalid/',runScripts:'dangerously',pretendToBeVisual:true});
+    const w=dom.window;
+    try{
+      w.eval(code);
+      const card=w.document.createElement('bbq-planner-meater-card');
+      w.document.body.appendChild(card);card.setConfig({});
+      const sent=[];card._iframe={contentWindow:{postMessage:(m,o)=>sent.push({m,o})},style:{}};
+      const id='sensor.meater_probe_00e865be_interne_temperatuur';
+      const connection={sendMessagePromise:async m=>m.type==='history/history_during_period'?{[id]:rows.map(r=>({s:r.s,...(r.unit===undefined?{a:{}}:{a:{unit_of_measurement:r.unit}}),lu:at(r.t)}))}:{value:null},subscribeMessage:async()=>()=>{}};
+      card.hass={states:{[id]:{state:'20',last_updated:'2026-11-16T15:56:00Z',last_changed:'2026-11-16T15:56:00Z',attributes:{unit_of_measurement:current}}},connection};
+      card._onMsg({origin:w.location.origin,source:card._iframe.contentWindow,data:{__bbq:'bbq-child-ready-v1'}});
+      await new Promise(r=>setTimeout(r,20));
+      const got=JSON.parse(JSON.stringify(sent.find(x=>x.m.__bbq==='bbq-ha-history-v1').m.probes.pro.internal));
+      assert.equal(got.length,expected.length,label+' → '+JSON.stringify(got));
+      got.sort((a,b)=>a[0]-b[0]).forEach(([t,v],i)=>{assert.equal(t,expected[i][0],label);assert.ok(Math.abs(v-expected[i][1])<1e-6,`${label}: ${v}`);});
+    }finally{dom.window.close();}
+  }
+  console.log('PASS PITMASTER-07 HA card history: eigen eenheid per meetpunt, onbekend weggelaten, nooit 0 bij ontbrekende waarde ('+scenarios.length+' scenario\'s)');
 }

@@ -1,5 +1,11 @@
 # PROJECT_STATUS — BBQ Planner
 
+## 19 december 2026 — Pitmaster tijdstempelcontrole voorbereid
+
+- Toekomstige metingen worden geweigerd. Lokale klokgrenzen 2/2 en bestaande sessiewachtercontroles 9/9 geslaagd met fixtures.
+- Volledige app- en hardwaretests open. Geen Claude Code-review. Open PR #75 blijft ongewijzigd.
+
+
 Dit is het **enige actieve projectstatus- en overdrachtsdocument** voor de regisseur (Claude in de chat) en de bouwer (Claude Code). Historische feiten hieronder zijn gedateerd; controleer vóór iedere nieuwe opdracht de actuele GitHub-repository, releases, PR's, CI en broncode.
 
 ## 13 december 2026 — draft-PR Pitmaster Agent 0.1: sessiewachter (alleen lezen)

@@ -38,7 +38,7 @@ export function reading(state, now) {
   const text = String(state.state ?? '').trim(), core = text === '' ? NaN : Number(text);
   if (!Number.isFinite(core) || core < 0 || core > 120) return {core: null, reason: 'Sensor niet beschikbaar'};
   const at = Date.parse(state.last_reported || state.last_updated || '');
-  if (!Number.isFinite(at) || at > now + MIN) return {core: null, reason: 'Sensor zonder geldig tijdstip'};
+  if (!Number.isFinite(at) || at > now) return {core: null, reason: 'Sensor zonder geldig tijdstip'};
   if (now - at > FRESH_MS) return {core: null, reason: 'Meting ouder dan 5 minuten', at};
   return {core, at};
 }

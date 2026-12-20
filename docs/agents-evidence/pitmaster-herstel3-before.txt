@@ -1,0 +1,5 @@
+FOUT  PITMASTER-01 zonder last_reported maakt een attribuutwijziging een oude waarde niet vers — Expected values to be strictly equal:
+FOUT  PITMASTER-03 een daling na het bereikte doel is geen bewijs dat het gerecht klaar is — Expected values to be strictly equal:
+FOUT  PITMASTER-04 na terugwisselen telt alleen een meting van na het koppelen — Expected "actual" to be strictly unequal to:
+
+0/3 herstelcontroles geslaagd

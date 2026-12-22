@@ -5,6 +5,9 @@
 ## v5.18.2 — oude temperaturen tellen niet mee (releasekandidaat, niet gepubliceerd)
 - PITMASTER-06: een waarde van vóór de start of het koppelen geeft geen "bereikt" of schatting; `last_changed` wordt meegestuurd; onzekerheid wordt getoond.
 - PITMASTER-07: historie per meetpunt met eigen eenheid; onbekend wordt weggelaten; ontbrekend wordt nooit nul.
+- Klokafwijking: app en agent delen een tolerantie van 60 s en melden grotere afwijkingen expliciet.
+- Twee kamado's: "Verwacht klaar" noemt het bepalende gerecht en waarschuwt bij ontbrekende actuele metingen.
+- De °F-omrekening uit het 5.18.1-voorstel zit niet in de gepubliceerde v5.18.1 en komt met deze versie.
 
 ## v5.18.1 — temperatuureenheid van de thermometer (voorstel, niet gepubliceerd)
 - Kaart: temperaturen gaan alleen met een bekende eenheid naar de planner; °F wordt omgerekend, een andere of ontbrekende eenheid geeft geen waarde.

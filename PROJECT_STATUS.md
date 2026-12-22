@@ -1,5 +1,12 @@
 # PROJECT_STATUS — BBQ Planner
 <!-- pitmaster-herstel -->
+## 22 december 2026 — gecombineerde Pitmaster-kandidaat v5.18.2 (branch `candidate/pitmaster-kerst-20261222`, lokaal)
+- Basis: `claude/pitmaster-herstel-7` `1a80bbc` met `main` `32064ae` (v5.18.1) erin gemerged; conflicten waren versienummers. Versie blijft 5.18.2, zonder goedkeuringsregel.
+- Toegevoegd: klokafwijking (60 s tolerantie, expliciete melding in app en agent), startmoment in de toekomst, "Verwacht klaar" noemt het bepalende gerecht en waarschuwt zonder actuele meting.
+- Vervangt inhoudelijk PR #76 (die weigert elke toekomstige meting, ook 1 ms). PR #76 is niet gewijzigd of gesloten.
+- Nieuwe tests: `tests/pitmaster-klok.mjs`, `tests/v5182-twee-kamados.mjs`, drie KLOK-controles in `tests/pitmaster-app-integratie.mjs`. De Pitmaster-suites staan niet in `validate.yml`.
+- Niet getest: echte HA, MEATER, iPhone, WebKit, GitHub-CI. Geen onafhankelijke review.
+
 ## Pitmaster Agent 0.1.3 — na nachtreview (14 december 2026)
 
 - Nachtreview 01:00: PITMASTER-01, 03, 04 en 05 opnieuw geopend en aangepast (versheid via `last_changed`; daling na doel = onzeker; na wissel alleen nieuwe metingen). `pitmaster-herstel3` 3/3 (vóór 0/3), herstel2 7/7, herstel 16/16, agent 9/9, app-integratie 6/6 met 1 OPEN (°F in de app, herstel op `claude/kaart-temperatuureenheid`). REVIEW_READY.

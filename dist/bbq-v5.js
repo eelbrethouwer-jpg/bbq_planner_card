@@ -665,14 +665,23 @@ window.initBBQV5=function(b){
     const nowLine=now>=from&&now<=to?'<i class="v5-tl-now" data-v5-now style="left:'+pct(now).toFixed(2)+'%"></i>':'';
     let adjust='';
     if(model.proposal){
-      const p=model.proposal,mins=Math.round(Math.abs(p.shift)/MIN);
+      const p=model.proposal,mins=Math.round(Math.abs(p.shift)/MIN),basis=readyBasis(model);
       adjust=adjustOpen?adjustPanel(model):
-        '<div class="v5-tl-adjust">'+action('Pas planning aan op verwachting','adjust-open','subtle v5-wide')+'<small class="v5-muted">Verwacht klaar '+escape(clock(model.expectedServe))+' · '+mins+' min '+(p.shift<0?'eerder':'later')+' dan gepland</small></div>';
+        '<div class="v5-tl-adjust">'+action('Pas planning aan op verwachting','adjust-open','subtle v5-wide')+'<small class="v5-muted">Verwacht klaar '+escape(clock(model.expectedServe))+' · '+mins+' min '+(p.shift<0?'eerder':'later')+' dan gepland'+escape(basis.by)+'</small>'+
+        (basis.warn?'<small class="v5-muted" data-v5-basis-warn>'+escape(basis.warn)+'</small>':'')+'</div>';
     }else adjustOpen=false;
     return '<div class="v5-tl-body" data-v5-from="'+from+'" data-v5-to="'+to+'"><div class="v5-tl-axis" aria-hidden="true">'+ticks+'</div>'+body+
       '<div class="v5-tl-over" aria-hidden="true">'+serve+nowLine+'</div></div>'+
       '<div class="v5-tl-foot"><span class="v5-tl-legend"><i class="v5-tl-key plan"></i>gepland <i class="v5-tl-key exp"></i>verwacht <i class="v5-tl-key now"></i>nu <i class="v5-tl-key serve"></i>serveren</span>'+
       action('Alle stappen ›','all-steps','subtle v5-tl-all')+'</div>'+adjust;
+  }
+  // v5.18.2: the joint ready time says which dish decides it, and when it rests on readings that are not current.
+  function readyBasis(model){
+    const {rows,expectedServe}=model;
+    const last=rows.length>1?rows.find(r=>r.times?.expected.ready===expectedServe):null;
+    const blind=rows.filter(r=>r.d.phase==='cooking'&&hasProbe(r.d)&&liveCore(r.d)==null);
+    return {by:last?' (bepaald door '+last.d.name+', '+labelKam(kamOf(last.d)).toLowerCase()+')':'',
+      warn:blind.length?'Let op: zonder actuele meting voor '+blind.map(r=>r.d.name).join(' en ')+'.':''};
   }
   function adjustPanel(model){
     // Before/after first. Nothing changes until "Bevestig" (the same route as changing "Serveren om" in step 2).

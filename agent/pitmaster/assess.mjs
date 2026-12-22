@@ -3,6 +3,10 @@
 import {estimate} from '../../engine/eta.mjs';
 
 const MIN = 60000, FRESH_MS = 5 * MIN;
+/* Zoveel mag een tijdstempel op de klok van deze computer vooruitlopen. Daarboven is het een klokafwijking en telt de
+   waarde niet; dat wordt gemeld in plaats van stil genegeerd. Gelijk aan v56ClockTol in de app. */
+export const CLOCK_TOLERANCE_MS = MIN;
+export const clockNote = (what, ahead) => `Klokafwijking: ${what} ligt ongeveer ${Math.max(1, Math.round(ahead / MIN))} min in de toekomst. Controleer de tijd van deze computer en van Home Assistant`;
 const minutes = v => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.min(10000, n) : 0; };
 
 /* Kloktijd in een tijdzone naar epoch; bij de zomertijdsprong schuift een niet-bestaande tijd door. */
@@ -41,7 +45,7 @@ export function activeDishes(session, now, timeZone = 'Europe/Amsterdam') {
   /* De app zegt zelf of de sessie nog loopt. */
   if (session?.session?.stage === 'finished' || session?.session?.active === false) return [];
   const dishes = Array.isArray(session?.plan?.dishes) ? session.plan.dishes : [];
-  return dishes.filter(d => d && d.phase === 'cooking' && Number(d.startedAt) > now - 36 * 60 * MIN && Number(d.startedAt) <= now + MIN);
+  return dishes.filter(d => d && d.phase === 'cooking' && Number(d.startedAt) > now - 36 * 60 * MIN && Number(d.startedAt) <= now + 36 * 60 * MIN);
 }
 
 /* De eenheid komt van de sensor. Alleen °C en °F; al het andere levert geen waarde op. */
@@ -65,7 +69,9 @@ export function reading(state, now) {
   /* Zonder last_reported is alleen last_changed bewijs van een meting: last_updated verschuift ook door een attribuut. */
   const at = Date.parse(state.last_reported || state.last_changed || ''), since = Date.parse(state.last_changed || '');
   const changed = Number.isFinite(since) ? since : null;
-  if (!Number.isFinite(at) || at > now + MIN) return {core: null, reason: 'Sensor zonder geldig tijdstip'};
+  if (!Number.isFinite(at)) return {core: null, reason: 'Sensor zonder geldig tijdstip'};
+  const ahead = Math.max(at, changed ?? at) - now;
+  if (ahead > CLOCK_TOLERANCE_MS) return {core: null, reason: clockNote('de meting', ahead)};
   if (now - at > FRESH_MS) return {core: null, reason: 'Meting ouder dan 5 minuten', at};
   return {core, at, changed};
 }
@@ -88,6 +94,7 @@ export function phaseTargets(dish) {
 export function assessDish({plan, dish, points, live, now, timeZone = 'Europe/Amsterdam', toleranceMin = 10}) {
   /* Geldigheid voor deze bereiding wordt hier beslist, ongeacht wie aanroept. */
   const started = Number(dish.startedAt);
+  const startAhead = started - now;
   if ((dish.phase && dish.phase !== 'cooking') || !(started > 0)) live = {core: null, reason: 'Geen lopende bereiding'};
   else if (live?.core != null && !(live.changed >= started)) live = {core: null, reason: 'Nog geen nieuwe meting sinds de start'};
   const goal = Number(dish.core), target = Number.isFinite(goal) && goal > 0 ? goal : null;
@@ -104,6 +111,10 @@ export function assessDish({plan, dish, points, live, now, timeZone = 'Europe/Am
   const measured = live?.core != null;
   const out = {id: String(dish.id), name: String(dish.name ?? '').slice(0, 60), kamado: ['large', 'small', 'all'].includes(dish.kamado) ? dish.kamado : null, target, core: measured ? live.core : null,
     serveAt: serve, readyAt: null, cookEnd: null, diffMin: null, source: est.source, level: 'no_data', advice: null};
+  if (startAhead > CLOCK_TOLERANCE_MS && (!dish.phase || dish.phase === 'cooking')) {
+    Object.assign(out, {core: null, level: 'uncertain', note: clockNote('het startmoment', startAhead)});
+    return out;
+  }
   if (overdue(plan, dish, now, timeZone)) {
     out.level = 'uncertain';
     out.note = 'Duurt veel langer dan gepland; controleer in de app of deze bereiding nog loopt';

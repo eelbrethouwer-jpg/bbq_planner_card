@@ -1501,7 +1501,7 @@ function probePrediction(d,now,usage){
  if(usage[sensor]!==1)return {usable:false,reason:'Thermometer gekoppeld aan meerdere gerechten · kies één gerecht'};
  const p=meaterData[sensor];if(!p)return {usable:false,reason:'Nog geen sensorgegevens'};
  const internal=meaterNum(p.internal);const tempAt=Date.parse(p.internal?.last_changed||'');
- const sensorNow=v55CoreSensor(sensor,now,d);if(meaterNum(p.internal)!==null&&!sensorNow.usable)return {usable:false,reason:'Onzeker: geen betrouwbare, verse meting sinds de start of het koppelen'};
+ const sensorNow=v55CoreSensor(sensor,now,d);if(meaterNum(p.internal)!==null&&!sensorNow.usable)return {usable:false,reason:sensorNow.skewMs?v56ClockNote('de meting',sensorNow.skewMs):'Onzeker: geen betrouwbare, verse meting sinds de start of het koppelen'};
  if(internal==null||!Number.isFinite(tempAt)||tempAt>now+60000||now-tempAt>SMART_MAX_AGE)return {usable:false,reason:'MEATER-meting ontbreekt of is ouder dan 20 min'};
  const status=meaterStr(p.status),target=meaterNum(p.target);
  if(d.core!==''&&target!=null&&Math.abs(Number(d.core)-target)>2)return {usable:false,reason:'Plannerdoel en MEATER-doel wijken meer dan 2 °C af'};
@@ -2377,13 +2377,17 @@ function v45Historical(d){
 /* PITMASTER-06: het koppelmoment staat in het gerecht zelf (d.meaterSince + d.meaterSinceProbe) en reist mee in het gesynchroniseerde
    sessiedocument, dus een herlaad of een ander apparaat ziet dezelfde grens. Conservatieve migratie: een gerecht met een thermometer
    maar zonder koppelmoment (oudere gegevens) krijgt nu als koppelmoment: oude waarden tellen niet, een nieuwe meting wel. */
+/* Klokafwijking: zoveel mag een tijdstempel op de klok van dit apparaat vooruitlopen. Daarboven telt de waarde niet en wordt dat
+   gemeld. Gelijk aan CLOCK_TOLERANCE_MS in de Pitmaster Agent. */
+const v56ClockTol=60000;
+function v56ClockNote(what,ahead){return 'Onzeker: klokafwijking, '+what+' ligt ongeveer '+Math.max(1,Math.round(ahead/60000))+' min in de toekomst. Controleer de tijd van dit apparaat en van Home Assistant';}
 let v56PersistTimer=null;
 function v56From(d){
  if(!d)return 0;
  if(d.meater==='pro'||d.meater==='plus'){
   const stored=Number(d.meaterSince),now=Date.now();
   // Ongeldig (ontbrekend, NaN, negatief, in de toekomst) of bij een andere thermometer hoorend = nieuw koppelmoment nu (conservatief).
-  if(!(Number.isFinite(stored)&&stored>0&&stored<=now+60000)||d.meaterSinceProbe!==d.meater){
+  if(!(Number.isFinite(stored)&&stored>0&&stored<=now+v56ClockTol)||d.meaterSinceProbe!==d.meater){
    d.meaterSince=now;d.meaterSinceProbe=d.meater;
    // De migratie wordt duurzaam opgeslagen (en dus gesynchroniseerd), niet alleen in het geheugen.
    if(!v56PersistTimer)v56PersistTimer=setTimeout(()=>{v56PersistTimer=null;try{persist()}catch(e){}},0);
@@ -2411,8 +2415,10 @@ function v55CoreSensorRaw(probe,now=Date.now()){
  // attribuutwijziging en komt hier niet meer in voor (ook niet voor de automatische thermometerkeuze).
  const raw=meaterData[probe]?.internal,core=meaterNum(raw),changed=Date.parse(raw?.last_changed||'');
  let reported=Date.parse(raw?.last_reported||'');
- if(!Number.isFinite(reported)||!Number.isFinite(changed)||reported<changed||reported>now+60000)reported=null;
- if(!meaterBridgeSeen||!Number.isFinite(changed)||changed>now+60000)return {usable:false,core:null,changed:null,reported:null};
+ const ahead=[changed,reported].filter(Number.isFinite).reduce((most,t)=>Math.max(most,t-now),0);
+ if(meaterBridgeSeen&&ahead>v56ClockTol)return {usable:false,core:null,changed:null,reported:null,skewMs:ahead};
+ if(!Number.isFinite(reported)||!Number.isFinite(changed)||reported<changed)reported=null;
+ if(!meaterBridgeSeen||!Number.isFinite(changed))return {usable:false,core:null,changed:null,reported:null};
  if(core===null)return {usable:false,unavailable:true,core:null,changed,reported};
  const ref=reported??changed,fresh=now-ref<=300000;
  // Without last_reported the value is still current as long as HA keeps it available.
@@ -2428,6 +2434,9 @@ function v45Probe(d){
  // Review PR #43, finding 3: the public website never receives live readings; say so instead of suggesting a fault.
  if(!meaterBridgeSeen)return {ok:false,note:'Live-metingen alleen in de Home Assistant-kaart'};
  const now=Date.now(),s=v55CoreSensor(d.meater,now,d);
+ const startAhead=d.phase==='cooking'?Number(cleanTimestamp(d.startedAt))-now:0;
+ if(startAhead>v56ClockTol)return {ok:false,note:v56ClockNote('het startmoment',startAhead)};
+ if(s.skewMs)return {ok:false,note:v56ClockNote('de meting',s.skewMs)};
  if(s.beforeStart)return {ok:false,note:'Onzeker: nog geen meting sinds de start of het koppelen van deze thermometer'};
  if(s.uncertainStale)return {ok:false,note:'Onzeker: de meting is ouder dan vijf minuten'};
  if(s.unavailable)return {ok:false,note:'Kerntemperatuur niet beschikbaar'};
@@ -3204,10 +3213,7 @@ function v47Refresh(base){
   '<small>Start '+fmt(d.start)+' · '+escape(d.grill)+' °C</small>'+
   '<small>'+(d.core!==''?'Richtkern '+escape(d.core)+' °C':'Geen kerndoel')+' · '+escape(d.phase||'waiting')+'</small></article>'
  ).join('')||'<p class="v46-muted">Voeg gerechten toe via Planning of Recepten.</p>';
- const live=['pro','plus'].some(key=>{
-  const m=meaterData[key]?.internal,t=Date.parse(m?.last_updated||'');
-  return meaterBridgeSeen&&Number.isFinite(t)&&t<=Date.now()+60000&&Date.now()-t<=300000&&meaterNum(m)!==null;
- });
+ const live=v55ActiveProbes(Date.now()).length>0;
  $('v47-live-label').textContent=live?'● Verse MEATER-metingen':'Planning · geen verse live MEATER-meting';
  for(const d of base.dishes){
   const card=[...$('dishes').querySelectorAll('article.dish')].find(el=>el.dataset.id===d.id);if(!card)continue;

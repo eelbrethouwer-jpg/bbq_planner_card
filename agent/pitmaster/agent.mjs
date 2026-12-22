@@ -2,7 +2,7 @@
    bestanden. Meldingen en het wijzigen van recepten of de planning vallen buiten zijn bevoegdheid. */
 import fs from 'node:fs';
 import path from 'node:path';
-import {activeDishes, assessDish, celsius, reading, summarize} from './assess.mjs';
+import {CLOCK_TOLERANCE_MS, activeDishes, assessDish, celsius, reading, summarize} from './assess.mjs';
 
 export const PROBES = {pro: 'sensor.meater_probe_00e865be_', plus: 'sensor.meater_probe_c7dbf045_'};
 const MIN = 60000;
@@ -78,7 +78,7 @@ export class PitmasterAgent {
        Plus→Pro→Plus tussen twee polls of ontkoppelen/herkoppelen), dan begint een nieuwe reeks. Ongeldige waarden (NaN, negatief, toekomst)
        tellen als "nu zien we een onbekende binding": conservatief vanaf dit moment. */
     const rawDurable = dish.meaterSinceProbe === dish.meater ? Number(dish.meaterSince) : NaN;
-    const durableOk = Number.isFinite(rawDurable) && rawDurable > 0 && rawDurable <= now + MIN;
+    const durableOk = Number.isFinite(rawDurable) && rawDurable > 0 && rawDurable <= now + CLOCK_TOLERANCE_MS;
     const durableKey = dish.meaterSinceProbe === dish.meater ? String(dish.meaterSince ?? '') : '';
     const changedBinding = coupling && coupling.durableKey !== undefined && coupling.durableKey !== durableKey;
     if (!coupling || coupling.prefix !== prefix || changedBinding) {
@@ -136,7 +136,7 @@ export class PitmasterAgent {
   /* Meetpunten op het moment dat kern of omgeving veranderde (last_changed), maximaal 480. */
   #sample(entry, live, ambientState, startedAt, now) {
     const changed = Date.parse(ambientState?.last_changed ?? '');
-    const usable = Number.isFinite(changed) && changed >= startedAt && changed <= now + MIN;
+    const usable = Number.isFinite(changed) && changed >= startedAt && changed <= now + CLOCK_TOLERANCE_MS;
     const ambient = usable ? celsius(ambientState).value : null;
     const t = ambient === null ? live.changed : Math.max(live.changed, changed);
     const last = entry.points.at(-1);

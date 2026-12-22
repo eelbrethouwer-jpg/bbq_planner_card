@@ -22,7 +22,7 @@ const dish = extra => ({id: 1, name: 'Fixture', phase: 'cooking', startedAt: STA
 
 /* Alleen een uitleeshaak in de geserveerde kopie; geen enkele app-functie wordt vervangen of nagebootst. */
 const ANCHOR = 'const meaterData={pro:null,plus:null};';
-const HOOK = 'window.__pit={setDish:v=>{state.dishes=[v]},read:()=>{const d=state.dishes[0],e=v54Estimate(d,Date.now()),s=v55CoreSensor(d.meater,Date.now(),d);return {source:e.source,state:e.state,cookEnd:e.cookEnd,ready:e.ready,core:s.core,usable:s.usable,since:v56From(d),active:v55ActiveProbes(Date.now()),plan:(()=>{const x=v518Plan().dishes[0];return {since:x.meaterSince,probe:x.meaterSinceProbe};})(),ambient:meaterNum(meaterData[d.meater]?.ambient),smart:(()=>{const u={pro:0,plus:0};u[d.meater]=1;return probePrediction(d,Date.now(),u).usable===true;})()}}};';
+const HOOK = 'window.__pit={setDish:v=>{state.dishes=[v]},read:()=>{const d=state.dishes[0],e=v54Estimate(d,Date.now()),s=v55CoreSensor(d.meater,Date.now(),d);return {source:e.source,state:e.state,cookEnd:e.cookEnd,ready:e.ready,core:s.core,usable:s.usable,since:v56From(d),active:v55ActiveProbes(Date.now()),plan:(()=>{const x=v518Plan().dishes[0];return {since:x.meaterSince,probe:x.meaterSinceProbe};})(),ambient:meaterNum(meaterData[d.meater]?.ambient),note:v45Probe(d).note||null,smart:(()=>{const u={pro:0,plus:0};u[d.meater]=1;return probePrediction(d,Date.now(),u).usable===true;})()}}};';
 const appHtml = () => { const html = fs.readFileSync(path.join(root, 'dist/BBQ_bereidingsplanner_MEATER_v4.html'), 'utf8'); assert.ok(html.includes(ANCHOR), 'ankerpunt in de app'); return html.replace(ANCHOR, () => ANCHOR + HOOK); };
 const types = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json'};
 const host = '<!doctype html><meta charset="utf-8"><body><script type="module">await import("/dist/bbq_planner_card.js");const card=document.createElement("bbq-planner-meater-card");card.setConfig({});document.body.append(card);window.card=card;</script>';
@@ -265,6 +265,22 @@ await check('PITMASTER-06 attribuutupdate zonder last_reported: een waarde die n
 await check('PITMASTER-06 een gewone, verse meting na de start blijft gewoon werken (Live Cooking)', dish(), async w => {
   await run(w, 20, m => 20 + m);
   assert.equal((await w.app()).usable, true); assert.equal((await w.app()).core, w.agent().core);
+});
+
+await check('KLOK een meting ruim in de toekomst geeft in app én agent een klokmelding en geen waarde', dish(), async w => {
+  await w.feed(10, reading('pro', 50, 120, START + 15 * MIN));
+  const app = await w.app();
+  assert.equal(app.core, null); assert.match(app.note, /[Kk]lokafwijking/);
+  assert.equal(w.agent().core, null); assert.match(w.agent().note, /[Kk]lokafwijking/);
+});
+await check('KLOK binnen 60 s vooruit blijft de meting in app en agent geldig', dish(), async w => {
+  await w.feed(10, reading('pro', 50, 120, START + 11 * MIN));
+  const app = await w.app();
+  assert.equal(app.core, 50); assert.equal(w.agent().core, 50);
+});
+await check('KLOK een startmoment in de toekomst (gesynchroniseerd van een ander apparaat) wordt als klokafwijking gemeld', dish({startedAt: START + 30 * MIN}), async w => {
+  await w.feed(10, reading('pro', 50, 120, START + 10 * MIN));
+  assert.match((await w.app()).note, /[Kk]lokafwijking/);
 });
 
 await browser.close(); server.close();

@@ -38,6 +38,7 @@ const SUITE = [
   'tests/v5160-familie.mjs',
   'tests/v5170-voorraad.mjs',
   'tests/v5180-sync-apparaten.mjs',
+  'tests/v5182-twee-kamados.mjs',
 ];
 const DEFAULT_TIMEOUT_S = 360; // langste test duurt ~2-3 min op een CI-runner; ruim 2x marge
 const TIMEOUT_S = {};

@@ -1,16 +1,16 @@
-# BBQ Planner v5.18.1 — temperatuureenheid van de thermometer
+# BBQ Planner v5.18.1 — synchronisatie en Pitmaster Agent
 
-**Status: voorstel. Niet goedgekeurd en niet gepubliceerd.** Zonder goedkeuringsregel publiceert een merge niets.
+Publicatie: goedgekeurd door de eigenaar op 2026-12-20
 
-## Wat verandert er?
-- De dashboardkaart stuurde de sensorwaarde zonder eenheid naar de planner. Een waarde in °F werd daardoor als °C gelezen en kon te vroeg "richtkern bereikt" geven.
-- Nu gaat °C ongewijzigd door en wordt °F omgerekend. Bij een andere of ontbrekende eenheid toont de planner geen meetwaarde.
+## Inhoud
 
-## Wat je kunt merken
-Met °C (de gebruikelijke instelling in Nederland) verandert er niets.
+- Bevat de v5.18.0-synchronisatie van bereidingen tussen apparaten met hetzelfde Home Assistant-account.
+- Bevat Pitmaster Agent 0.1.3 uit PR #75. De afzonderlijk te starten agent volgt sessies en temperaturen uitsluitend met leestoegang en schrijft lokaal statusinformatie.
+- De agent vereist een eigen lokale installatie en configuratie. De planner start de agent niet automatisch.
 
-## Je gegevens
-Geen nieuwe of gewijzigde opslag.
+## Teststatus en beperkingen
 
-## Nog niet getest
-Niet getest met een echte MEATER, op een iPhone of in de echte Home Assistant-app. Getest met verzonnen sensorwaarden in de browser.
+- Lokale Pitmaster-controles met gesimuleerde gegevens: 9/9, 16/16, 7/7 en 3/3 geslaagd.
+- Browserintegratie, fysieke iPhone, Home Assistant en MEATER-hardware zijn in deze releasecontrole niet opnieuw geverifieerd.
+- De agent geeft geen voedselveiligheidsoordeel. Controleer de kerntemperatuur zelf.
+- Bewaar voor herstel de vorige release en een back-up van de plannergegevens.

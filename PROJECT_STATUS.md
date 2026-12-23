@@ -1,5 +1,11 @@
 # PROJECT_STATUS — BBQ Planner
 <!-- pitmaster-herstel -->
+## 23 december 2026 — releasevoorstel v5.19.0: Samen serveren
+- **Gebouwd:** kaart **Samen serveren** op Live (PR #78, gemerged op 23 december 2026, `main` @ `66cc4fba5e0d222544a6e5185301e674cc6e2156`). Sinds release v5.18.1 (`32064ae`) is dit de enige PR. Geen wijziging van opslag, engine of MEATER/HA-koppeling.
+- **Getest:** CI op PR HEAD `b86bc13` groen (HACS, JavaScript/PWA, DOM, mobiele browser, versies), inclusief de nieuwe `tests/samen-serveren.mjs`, met nagebootste gegevens.
+- **Niet getest:** echte iPhone/PWA, echte Home Assistant, echte MEATER. Geen review door de regisseur.
+- **Release:** akkoord van de eigenaar op 23 december 2026 (cockpit, "Merge en release"); `RELEASE_v5.19.0.md` bevat de goedkeuringsregel, mergen van dit releasevoorstel publiceert. Publicatie nog niet geverifieerd.
+
 ## Pitmaster Agent 0.1.3 — na nachtreview (14 december 2026)
 
 - Nachtreview 01:00: PITMASTER-01, 03, 04 en 05 opnieuw geopend en aangepast (versheid via `last_changed`; daling na doel = onzeker; na wissel alleen nieuwe metingen). `pitmaster-herstel3` 3/3 (vóór 0/3), herstel2 7/7, herstel 16/16, agent 9/9, app-integratie 6/6 met 1 OPEN (°F in de app, herstel op `claude/kaart-temperatuureenheid`). REVIEW_READY.

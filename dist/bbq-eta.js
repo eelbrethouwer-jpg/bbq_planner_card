@@ -1,4 +1,4 @@
-/* BBQ Planner v5.19.0 — eigen schattingsmodule (ETA) voor Live, tijdlijn, slim advies en meldingen; en planningshulp (BBQPlan).
+/* BBQ Planner v5.20.0 — eigen schattingsmodule (ETA) voor Live, tijdlijn, slim advies en meldingen; en planningshulp (BBQPlan).
    Puur: geen DOM, geen klok, geen opslag, geen netwerk. `now` is altijd een parameter.
    Klassiek script (window.BBQEta), zodat de planner geen module-lader nodig heeft; dezelfde functies
    zijn via de ES-module-ingang in Node testbaar (zie tests/eta-engine.mjs). */
@@ -99,6 +99,17 @@ function detectStall(pts,cfg){
   let since=w[0].t;
   for(let i=pts.indexOf(w[0])-1;i>=0;i--){if(Math.abs(pts[i].core-level)>1)break;since=pts[i].t;}
   return {level,since,minutes:Math.round((last.t-since)/MIN),rise:fit.slope};
+}
+// Stijging (of daling) van de omgevingstemperatuur in °C/min: zelfde venster en helling als de kern, los van de kernstatus.
+// Geen boven- of ondergrens (een kamado warmt snel op en koelt ook af). Zonder omgeving bij de laatste meting: null.
+function ambientSlope(pts,cfg){
+  const list=pts.filter(p=>p.ambient!==null);
+  if(!list.length||list[list.length-1]!==pts[pts.length-1])return null;
+  const found=adaptiveWindow(list,cfg.windowMin,cfg.minPoints,cfg.minSpanMin,cfg);
+  if(!found)return null;
+  const last=list[list.length-1],win=thin(found.win,cfg.maxFitPoints);
+  const fit=theilSen(win.map(p=>(p.t-last.t)/MIN),win.map(p=>p.ambient));
+  return fit?fit.slope:null;
 }
 // Schatting uit de eigen temperatuurcurve. Tijden zijn verankerd aan de laatste meting, nooit aan `now`.
 function curve(pts,target,phaseTargets,cfg){
@@ -285,7 +296,7 @@ function estimate(input){
   const pts=cleanPoints(o.points,now);
   const startedAt=finiteTime(o.startedAt);
   const out={ok:false,source:'none',state:'none',cookEnd:null,ready:null,margin:null,reason:'',
-    asOf:null,ageMin:null,unchangedMin:null,stale:false,core:null,rise:null,ambient:null,model:null,confidence:null,
+    asOf:null,ageMin:null,unchangedMin:null,stale:false,core:null,rise:null,ambient:null,ambientRise:null,model:null,confidence:null,
     phase:null,stall:null,meater:null,progress:null,points:pts.length,range:null,readyRange:null,manual:null,grill:null,
     advice:carryoverAdvice(target,rest,Number(o.weightKg),o.carryover)};
   let c=null;
@@ -298,6 +309,7 @@ function estimate(input){
     if(now-ref>cfg.staleMaxMin*MIN){out.state='expired';out.reason='Laatste meting is ouder dan '+cfg.staleMaxMin+' minuten';}
     else{
       c=curve(pts,target,phaseTargets,cfg);
+      out.ambientRise=ambientSlope(pts,cfg);
       out.state=c.state;out.reason=c.reason;out.rise=c.rise;out.ambient=c.ambient;out.model=c.model;
       const median=mins(o.history&&o.history.medianMinutes);
       if(c.stall)out.stall={...c.stall,medianMinutes:median,expectedEnd:startedAt!==null&&median!==null?startedAt+median*MIN:null};
@@ -348,7 +360,7 @@ function estimate(input){
   }
   return out;
 }
-const api=Object.freeze({estimate,defaults:DEFAULTS,version:'5.19.0'});
+const api=Object.freeze({estimate,defaults:DEFAULTS,version:'5.20.0'});
 root.BBQEta=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
 

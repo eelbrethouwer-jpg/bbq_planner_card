@@ -31,7 +31,7 @@ const RIBEYE = {Ta: 120, c0: 9.5, target: 54, k: kFor(120, 9.5, 45.5, 40)}; // 9
 const KIP = {Ta: 180, c0: 5, target: 75, k: kFor(180, 5, 75, 55)};          // kippenpoot, 55 min recipe time
 
 caseOf('module: version, defaults and frozen API', () => {
-  assert.equal(ETA_VERSION, '5.19.0');
+  assert.equal(ETA_VERSION, '5.20.0');
   assert.equal(ETA_DEFAULTS.windowMin, 12);
   assert.equal(ETA_DEFAULTS.minSpanMin, 5);
   assert.equal(ETA_DEFAULTS.minPoints, 4);
@@ -80,6 +80,23 @@ for (const [name, c] of [['ribeye 500 g bij 120 °C', RIBEYE], ['kippenpoot bij 
     console.log(`  ${name}: grootste sprong over 30 ruisreeksen ${worst.toFixed(2)} min`);
   });
 }
+
+caseOf('omgeving: eigen stijging per minuut, los van de kern; daling negatief; onbekend blijft null', () => {
+  const series = (ambientAt, coreAt = () => 40) => Array.from({length: 21}, (_, i) => ({t: T0 + i * 30000, core: coreAt(i / 2), ambient: ambientAt(i / 2)}));
+  const run = (points, extra) => estimate({points, target: 54, now: T0 + 10 * MIN, ...extra});
+  const up = run(series(m => 100 + 2 * m)); // kern vlak: geen tijd, wel een omgevingsstijging
+  assert.ok(Math.abs(up.ambientRise - 2) < 0.01, 'up ' + up.ambientRise);
+  assert.equal(up.ok, false);
+  const down = run(series(m => 180 - 8 * m, m => 10 + m));
+  assert.ok(Math.abs(down.ambientRise + 8) < 0.01, 'down ' + down.ambientRise);
+  const reached = run(series(m => 120 + m, () => 60));
+  assert.equal(reached.state, 'reached');
+  assert.ok(Math.abs(reached.ambientRise - 1) < 0.01, 'reached ' + reached.ambientRise);
+  assert.equal(run(series(() => null)).ambientRise, null, 'geen omgeving');
+  assert.equal(run(series(m => m < 10 ? 100 + m : null)).ambientRise, null, 'omgeving ontbreekt bij de laatste meting');
+  assert.equal(run(series(m => 100 + m).slice(0, 6), {now: T0 + 2.5 * MIN}).ambientRise, null, 'korter dan 5 min');
+  assert.equal(run(series(m => 100 + m), {now: T0 + 40 * MIN}).ambientRise, null, 'verlopen meting');
+});
 
 caseOf('pas een tijd na >= 5 min stabiele stijging met >= 4 meetpunten; anders insufficient met reden', () => {
   const pts = newton({...RIBEYE, until: 20});

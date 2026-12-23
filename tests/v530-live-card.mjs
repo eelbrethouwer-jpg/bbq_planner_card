@@ -98,6 +98,7 @@ const flush=()=>new Promise(r=>setTimeout(r,0));
     assert.ok(card(ribeye.id).querySelector('.v5-dc-bar'),'progress bar');
     assert.match(env,/Omgeving 121 °C/,'ambient '+env);
     assert.match(env,/^Kern \+0,9 °C\/min · Omgeving 121 °C/,'core rise labelled as core, before ambient '+env);
+    assert.match(env,/Omgeving 121 °C \([+-]\d+,\d °C\/min\)/,'ambient rise behind the ambient temperature '+env);
     assert.doesNotMatch(env,/Omgeving 121 °C · [+-]?\d/,'no bare rate right after the ambient (read as ambient trend) '+env);
     assert.match(eta,/Op tafel rond \d\d:\d\d/,'estimate '+eta);
     assert.match(eta,/eigen trend ±\d+ min/,'source and margin '+eta);

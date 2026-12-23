@@ -1,6 +1,12 @@
 # Changelog
 
-> Actueel gepubliceerd: [v5.6.0](https://github.com/eelbrethouwer-jpg/bbq_planner_card/releases/tag/v5.6.0) (17 november 2026). Een open PR is nog geen gepubliceerde versie.
+> Actueel gepubliceerd: [v5.18.1](https://github.com/eelbrethouwer-jpg/bbq_planner_card/releases/tag/v5.18.1) (20 december 2026). Een open PR is nog geen gepubliceerde versie.
+
+## v5.19.0 — Samen serveren
+- Kook je op beide kamado's, dan toont Live een kaart **Samen serveren** (PR #78, `dist/bbq-v5.js` en `dist/bbq-v520.css`): de verwachte gezamenlijke serveertijd inclusief rusten, het verschil met de geplande tijd en per kamado wanneer het laatste gerecht klaar is.
+- Geen kaart bij één kamado, bij aparte serveermomenten of als alles gereed is. De kaart schrijft niets; opslag, engine en MEATER/HA-koppeling zijn ongewijzigd.
+- Beperking: wachten twee gerechten op dezelfde kamado, dan schuift een vertraging van het eerste niet door naar het tweede.
+- Tests: nieuw `tests/samen-serveren.mjs` (in `tests/run-browser-suite.mjs`). CI op PR HEAD `b86bc13` groen. Niet getest op echte iPhone, Home Assistant of MEATER.
 
 ## v5.18.0 — Dezelfde bereiding op meerdere apparaten
 - Kaart (`dist/bbq_planner_card.js`): nieuw HA-document `bbq_planner_session_v1` via `frontend/get_user_data`, `set_user_data` en `subscribe_user_data` (zelfde route als kookboek en reviews). `cleanSession` valideert; een schrijfactie met een oudere `updatedAt` dan wat HA heeft wordt niet opgeslagen (de nieuwere versie gaat terug naar de iframe). Maximaal 600 kB.

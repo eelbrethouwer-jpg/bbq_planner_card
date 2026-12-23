@@ -1,6 +1,6 @@
 # BBQ Planner v5.19.0 — samen serveren
 
-**Status: nog niet uitgebracht.** Publicatie wacht op akkoord van de eigenaar.
+Publicatie: goedgekeurd door de eigenaar op 2026-12-23
 
 ## Wat verandert er?
 - Kook je op beide kamado's, dan staat op Live een kaart **Samen serveren**: de verwachte gezamenlijke serveertijd en het verschil met je geplande tijd.

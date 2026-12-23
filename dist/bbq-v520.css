@@ -266,3 +266,11 @@ input[aria-invalid="true"]{border-color:#c0554a}
 #v5-root .v5-finish-info{border-color:#4c8b72}
 #v5-root .v5-finish-info p{font-size:13px;line-height:1.45;margin:6px 0;overflow-wrap:anywhere}
 #v5-root .v5-finish-info .v5-row .v5-btn{flex:1 1 140px;min-height:44px;white-space:normal}
+/* Samen serveren: joint serve time over both kamados. */
+#v5-root .v5-together ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px;font-size:13px}
+#v5-root .v5-together li{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+#v5-root .v5-together li span{min-width:0;overflow-wrap:anywhere}
+#v5-root .v5-together li small{display:block}
+#v5-root .v5-together li strong{white-space:nowrap;font-variant-numeric:tabular-nums}
+#v5-root .v5-together p{margin:2px 0 0}
+#v5-root [data-v5-together]:empty{display:none}

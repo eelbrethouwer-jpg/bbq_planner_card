@@ -687,6 +687,53 @@ window.initBBQV5=function(b){
       '<p class="v5-muted">Gerechten die al op de BBQ liggen houden hun werkelijke tijden.</p>'+
       '<div class="v5-hero-actions">'+action('Bevestig','adjust-apply:'+p.time,'primary')+action('Annuleer','adjust-cancel','subtle')+'</div></div>';
   }
+  /* ---------- samen serveren: expected joint serve time over both kamados (display only) ---------- */
+  // Earliest/latest expected ready time of one dish. Only uses the bounds the estimate itself reports; no own margins.
+  function readySpan(r,now){
+    const at=r.times.expected.ready,est=r.est;
+    if(r.d.phase==='cooking'&&est&&est.ok){
+      // Still on the grill: never ready before "off the grill now + rest".
+      const floor=Math.min(at,now+Math.max(0,Number(r.plan.rest)||0)*MIN);
+      if(est.readyRange)return [Math.max(floor,est.readyRange.from),Math.max(at,est.readyRange.to)];
+      if(est.source==='curve'&&est.margin>0)return [Math.max(floor,at-est.margin*MIN),at+est.margin*MIN];
+    }
+    return [at,at];
+  }
+  function readyBasis(r){
+    const {d,est}=r;
+    if(d.phase==='done')return 'gereed';
+    if(d.phase==='resting')return 'rusttijd loopt';
+    if(d.phase==='cooking'&&est&&est.ok)return {curve:'eigen schatting',meater:'MEATER-ETA',manual:'handmatige meting',start:'geschat, geen meting'}[est.source]||'planning';
+    return 'planning';
+  }
+  // null when there is nothing to combine: one kamado, separate serve moments, everything done or a dish without a time.
+  function togetherModel(model){
+    const {rows,c,s}=model;
+    if(s.v46MultiServe||!Number.isFinite(c.serve)||model.expectedServe==null||rows.every(r=>r.d.phase==='done'))return null;
+    const kamados=[];
+    for(const k of ['large','small']){
+      const own=rows.filter(r=>kamOf(r.d)===k);
+      if(!own.length)return null;
+      const last=own.reduce((a,z)=>z.times.expected.ready>a.times.expected.ready?z:a);
+      kamados.push({k,ready:last.times.expected.ready,last,open:own.some(r=>r.d.phase!=='done')});
+    }
+    const spans=rows.map(r=>readySpan(r,model.now));
+    return {kamados,at:model.expectedServe,from:Math.max(...spans.map(x=>x[0])),to:Math.max(...spans.map(x=>x[1])),serve:c.serve};
+  }
+  function togetherHtml(model){
+    const t=togetherModel(model);
+    if(!t)return '';
+    const mins=ms=>Math.round(Math.abs(ms)/MIN),diff=t.at-t.serve;
+    const versus=mins(diff)<=5?'op tijd voor '+taskTime(t.serve):mins(diff)+' min '+(diff>0?'later':'eerder')+' dan gepland ('+taskTime(t.serve)+')';
+    const range=t.to-t.from>=2*MIN?' · bereik '+taskTime(t.from)+'–'+taskTime(t.to):'';
+    const lines=t.kamados.map(x=>{
+      const gap=t.at-x.ready;
+      const note=!x.open?'alles gereed':gap<MIN?'bepaalt de tijd':mins(gap)<=5?'bijna tegelijk klaar':mins(gap)+' min eerder klaar; warm houden';
+      return '<li data-v5-lane="'+x.k+'"><span>'+escape(labelKam(x.k))+' · '+escape(x.last.d.name)+'<small class="v5-muted">'+escape(readyBasis(x.last)+' · '+note)+'</small></span><strong>'+escape(taskTime(x.ready))+'</strong></li>';
+    }).join('');
+    return '<section class="v5-card v5-together" aria-label="Samen serveren"><strong>🤝 Samen serveren: verwacht '+escape(taskTime(t.at))+'</strong>'+
+      '<p class="v5-muted">'+escape(versus+range)+'</p><ul>'+lines+'</ul></section>';
+  }
   /* ---------- "Zo meteen" hero ---------- */
   function heroModel(model){
     const {now,rows}=model,done=state().v46Done||{},cands=[];
@@ -818,6 +865,8 @@ window.initBBQV5=function(b){
     // v5.5: the timeline follows the 30-second timer (never a sensor update); only its own slot is patched.
     const tl=root.querySelector('[data-v5-tl]');
     if(tl){const markup=timelineHtml(model);if(tl.innerHTML!==markup)tl.innerHTML=markup}
+    const together=root.querySelector('[data-v5-together]');
+    if(together){const markup=togetherHtml(model);if(together.innerHTML!==markup)together.innerHTML=markup}
     // v5.5: "gepland · verwacht" of the visible tasks follows the same estimate (text only).
     const tasks=new Map(b.getTasks().map(t=>[t.id,t]));
     for(const el of root.querySelectorAll('.v5-next-tasks [data-v5-check]')){
@@ -852,6 +901,7 @@ window.initBBQV5=function(b){
     '<div class="v5-between v5-live-head"><h1 class="v5-h1 v5-live-title">Jouw BBQ in uitvoering</h1>'+
       '<details class="v5-live-info" data-v5-key="live-info"><summary aria-label="Uitleg over tijden en metingen">ⓘ</summary><p>Geplande tijden zijn indicatief; alleen afgevinkt telt als uitgevoerd. Live MEATER-metingen komen alleen via Home Assistant. Een schatting is een indicatie: controleer altijd kern en gaarheid. In de tijdlijn is het stippelkader de planning en het gekleurde blok de verwachting.</p></details></div>'+
     (tl?'<section class="v5-card v5-tl" data-v5-tl aria-label="Tijdlijn">'+tl+'</section>':'')+heroHtml(model)+slot('late',lateBanner())+
+    '<div data-v5-together>'+togetherHtml(model)+'</div>'+
     '<div data-v5-notify>'+notifyLine('live')+'</div>'+
     '<div class="v5-dishcards">'+dishes().map(dishCard).join('')+'</div>'+
     '<h2 class="v5-sectionhead" id="v5-all-steps">Volgende handelingen</h2><div class="v5-card v5-next-tasks">'+

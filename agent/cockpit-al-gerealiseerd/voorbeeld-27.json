@@ -1,0 +1,53 @@
+{
+ "schema": "aio-al-gerealiseerd/1",
+ "besluit_id": "VOORBEELD-27",
+ "opdrachtnummer": 27,
+ "poging": "VOORBEELD-POGING",
+ "repo": "eelbrethouwer-jpg/bbq_planner_card",
+ "scope": "Samen serveren\n\nVoorspel gezamenlijke serveertijd voor meerdere kamado’s.",
+ "scope_sha256": "000361fea751e6bfed7dd7042add2e759109d69d53a74f934fa0c56d28e5b4d4",
+ "commit_sha": "5cd6f490bf27b865968babae8f46688539b57f97",
+ "pr": {
+  "nummer": 78,
+  "merge_sha": "66cc4fba5e0d222544a6e5185301e674cc6e2156"
+ },
+ "release": {
+  "tag": "v5.19.0"
+ },
+ "bestanden": [
+  "dist/bbq-v5.js",
+  "dist/bbq-v520.css",
+  "tests/samen-serveren.mjs"
+ ],
+ "eisen": [
+  {
+   "eis": "Gezamenlijke serveertijd voorspellen voor beide kamado’s",
+   "status": "ja",
+   "bewijs": "togetherModel/togetherHtml in dist/bbq-v5.js"
+  }
+ ],
+ "tests": [
+  {
+   "naam": "samen-serveren (11 controles)",
+   "bestand": "tests/samen-serveren.mjs",
+   "resultaat": "geslaagd",
+   "omgeving": "Chromium, nagebootste gegevens"
+  },
+  {
+   "naam": "samen-serveren op WebKit",
+   "bestand": "tests/samen-serveren.mjs",
+   "resultaat": "niet_uitgevoerd",
+   "omgeving": "lokale sessie"
+  }
+ ],
+ "beperkingen": [
+  {
+   "tekst": "Vertraging van een wachtend gerecht schuift niet door op dezelfde kamado; stond al in de releasenotes van v5.19.0",
+   "raakt_scope": false
+  },
+  {
+   "tekst": "Niet getest op echte iPhone, Home Assistant of MEATER",
+   "raakt_scope": false
+  }
+ ]
+}

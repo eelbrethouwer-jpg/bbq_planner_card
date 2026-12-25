@@ -19,6 +19,7 @@ import {spawn} from 'node:child_process';
 import path from 'node:path';
 
 const SUITE = [
+  'tests/v5201-kerstplan.mjs',
   'tests/mobile-bounds.mjs',
   'tests/v6-pr3-browser.mjs',
   'tests/v6-pr3-lock-browser.mjs',

@@ -2,6 +2,10 @@
 
 > Actueel gepubliceerd: [v5.18.1](https://github.com/eelbrethouwer-jpg/bbq_planner_card/releases/tag/v5.18.1) (20 december 2026). Een open PR is nog geen gepubliceerde versie.
 
+## v5.20.1 — Kerstdiner met één tik laden
+- Vandaag toont alleen op 25 december 2026 de regel **Kerstdiner 2026 laden** (ingebouwd plan `V5201_KERSTPLAN`, `v5201PlanLaden` = de bestaande laadroute van `uploadPlanJson`). Bevestiging blijft verplicht; geen nieuwe opslagsleutel.
+- Test: `tests/v5201-kerstplan.mjs` (in `tests/run-browser-suite.mjs`).
+
 ## v5.19.0 — Samen serveren
 - Kook je op beide kamado's, dan toont Live een kaart **Samen serveren** (PR #78, `dist/bbq-v5.js` en `dist/bbq-v520.css`): de verwachte gezamenlijke serveertijd inclusief rusten, het verschil met de geplande tijd en per kamado wanneer het laatste gerecht klaar is.
 - Geen kaart bij één kamado, bij aparte serveermomenten of als alles gereed is. De kaart schrijft niets; opslag, engine en MEATER/HA-koppeling zijn ongewijzigd.

@@ -1,6 +1,12 @@
 # Changelog
 
-> Actueel gepubliceerd: [v5.18.1](https://github.com/eelbrethouwer-jpg/bbq_planner_card/releases/tag/v5.18.1) (20 december 2026). Een open PR is nog geen gepubliceerde versie.
+> Actueel gepubliceerd: [v5.19.0](https://github.com/eelbrethouwer-jpg/bbq_planner_card/releases/tag/v5.19.0) (23 december 2026). Een open PR is nog geen gepubliceerde versie.
+
+## v5.20.0 — Stijging per minuut van de omgevingstemperatuur
+- Live-gerechtkaart met thermometer toont achter de omgeving de stijging of daling per minuut, bijvoorbeeld `Omgeving 121 °C (+0,4 °C/min)` (PR #80). `dist/bbq-eta.js` geeft een nieuw resultaatveld `ambientRise` (zelfde helling en venster als de kern: 12 tot 30 minuten, minstens 4 metingen over 5 minuten); `dist/bbq-v5.js` en de v4-pagina tonen het. Geen getal zonder bruikbare, verse omgevingsmeting.
+- Gaartijdschattingen, opslag en HA-koppeling zijn ongewijzigd.
+- Tests: nieuwe gevallen in `tests/eta-engine.mjs` en `tests/v530-live-card.mjs`. CI op PR HEAD `24a6bd8` groen. Niet getest op echte iPhone, Home Assistant of MEATER.
+- Documentatie (PR #81): onderzoek naar achtergrondmeldingen vanuit Home Assistant in `docs/ACHTERGRONDMELDINGEN_ONDERZOEK.md`; geen wijziging aan de app.
 
 ## v5.19.0 — Samen serveren
 - Kook je op beide kamado's, dan toont Live een kaart **Samen serveren** (PR #78, `dist/bbq-v5.js` en `dist/bbq-v520.css`): de verwachte gezamenlijke serveertijd inclusief rusten, het verschil met de geplande tijd en per kamado wanneer het laatste gerecht klaar is.

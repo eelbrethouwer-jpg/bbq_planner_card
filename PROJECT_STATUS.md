@@ -1,5 +1,11 @@
 # PROJECT_STATUS — BBQ Planner
 <!-- pitmaster-herstel -->
+## 25 december 2026 — releasevoorstel v5.20.0: stijging van de omgevingstemperatuur
+- **Gebouwd:** stijging of daling per minuut van de omgevingstemperatuur op de Live-kaart (PR #80). Daarnaast alleen documentatie: onderzoek naar achtergrondmeldingen vanuit Home Assistant (PR #81, `docs/ACHTERGRONDMELDINGEN_ONDERZOEK.md`; er is niets van gebouwd). `main` @ `33bc9f3dea5d2a7593db3cc04928ebea3e076d1a`. Dit zijn de enige PR's sinds release v5.19.0 (`0c7fb72`, gepubliceerd op 23 december 2026). Geen wijziging van opslag of HA-koppeling; de gaartijdschattingen zijn niet veranderd.
+- **Getest:** CI op PR HEAD `24a6bd8` (PR #80) groen (HACS, JavaScript/PWA, DOM, mobiele browser, versies), met nagebootste gegevens.
+- **Niet getest:** echte iPhone/PWA, echte Home Assistant, echte MEATER. Geen review door de regisseur.
+- **Release:** akkoord van de eigenaar op 25 december 2026 (cockpit, "Merge en release"); `RELEASE_v5.20.0.md` bevat de goedkeuringsregel, mergen van dit releasevoorstel publiceert. Publicatie nog niet geverifieerd.
+
 ## 23 december 2026 — releasevoorstel v5.19.0: Samen serveren
 - **Gebouwd:** kaart **Samen serveren** op Live (PR #78, gemerged op 23 december 2026, `main` @ `66cc4fba5e0d222544a6e5185301e674cc6e2156`). Sinds release v5.18.1 (`32064ae`) is dit de enige PR. Geen wijziging van opslag, engine of MEATER/HA-koppeling.
 - **Getest:** CI op PR HEAD `b86bc13` groen (HACS, JavaScript/PWA, DOM, mobiele browser, versies), inclusief de nieuwe `tests/samen-serveren.mjs`, met nagebootste gegevens.

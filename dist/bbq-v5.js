@@ -104,7 +104,7 @@ window.initBBQV5=function(b){
         action('＋ Nieuwe sessie samenstellen','new','primary v5-wide')+'</section>';
       if(hasPlan)secondary=row('📋','Bestaande planning openen',summary,'resume');
     }
-    return heading(active?'Welkom terug':'Welkom bij jouw BBQ',active?'Jouw BBQ-sessie':'Wat gaan we bereiden?','')+finishInfoHtml()+newConfirmPanel()+primary+
+    return heading(active?'Welkom terug':'Welkom bij jouw BBQ',active?'Jouw BBQ-sessie':'Wat gaan we bereiden?','')+finishInfoHtml()+newConfirmPanel()+(b.hasKerstplan&&b.hasKerstplan()?'<div class="v5-list">'+row('🎄','Kerstdiner 2026 laden','5 gerechten · 17:00, 18:00 en 19:00 · tik om te laden','kerst')+'</div>':'')+primary+
       '<div class="v5-list">'+secondary+row('📖','Recepten','Eigen bibliotheek, import en BBQ Junkie','recipes')+row('📈','Eerdere bereidingen ('+histCount+')',histCount?'Bekijk in bereidingshistorie':'Verschijnt na je eerste afgeronde sessie','history')+'</div>';
   }
   function allRecipes(){
@@ -1186,6 +1186,11 @@ window.initBBQV5=function(b){
     if(act==='new-cancel'){newAsk=false;render();return}
     if(act==='new-confirm'){newAsk=false;start();return}
     if(act==='notice-close'){notice='';render();return}
+    if(act==='kerst'){
+      // v5.20.1: ingebouwd plan; de planner vraagt eerst om bevestiging en vervangt dan de planning.
+      Promise.resolve(b.loadKerstplan()).then(ok=>{if(ok){meta.active=true;meta.stage='prep';saveMeta();goto('prep')}});
+      return;
+    }
     if(act==='resume'){const fromLegacy=!meta.active;meta.active=true;meta.stage=fromLegacy||meta.stage==='finished'?'setup':meta.stage||'setup';saveMeta();goto(meta.stage);return}
     if(act.startsWith('fix:')){
       // A tap on a proposed fix is the user's explicit choice; only a dish that has not started is moved.

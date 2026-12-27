@@ -19,7 +19,7 @@ Via die link kun je alleen kijken, niet bijsturen of stoppen. Behandel de link a
 
 ## Wat er niet werkt
 - Gaat de telefoon bij de BBQ mee de deur uit, dan is de verbinding met de thermometer weg. Er moet iets thuis blijven.
-- Valt de cloudverbinding weg, dan worden ook de sensoren in Home Assistant onbeschikbaar.
+- Valt de cloudverbinding weg, dan kunnen de sensoren in Home Assistant onbeschikbaar worden, maar dat hoeft niet: de laatst ontvangen metingen kunnen ook blijven staan en verouderen. De kaart van de planner meldt zelf alleen ‘onbeschikbaar’ als de verbinding met Home Assistant wegvalt.
 
 ## Keuzes naast elkaar
 | Route | Wat je ziet | Nodig | Nadeel |

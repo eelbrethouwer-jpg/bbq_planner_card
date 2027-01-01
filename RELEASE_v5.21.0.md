@@ -1,0 +1,14 @@
+# BBQ Planner v5.21.0 — weer bij de bereiding
+
+Publicatie wacht op akkoord van de eigenaar.
+
+## Wat is nieuw
+- In Home Assistant bewaart een bereiding de buitentemperatuur (°C) en de wind (km/h), bij **Sessie afronden** en bij een review.
+- Je ziet het weer terug bij **Vorige bereidingen** en bij de eerdere reviews van een gerecht.
+- Bron is een `weather.*`-entiteit van Home Assistant. Kiezen kan met de kaartoptie `weather_entity`; zonder die optie neemt de kaart de weerentiteit van thuis, anders de eerste met een waarde.
+- Het is het weer op het moment van bewaren, niet het gemiddelde tijdens de bereiding. Ging het gerecht 24 uur of langer geleden op de BBQ, dan blijft het weer leeg.
+- Geen weerentiteit, of de openbare website: het weer blijft leeg.
+- Schattingen en tijden zijn niet veranderd. De kaart leest alleen; er gaat niets nieuws naar apparaten.
+
+## Niet getest
+Geen test op een echte iPhone, in een echte Home Assistant of met MEATER-hardware.

@@ -61,6 +61,8 @@ views:
 
 Vanaf v5.5.1 herkent de kaart de panel-view zelf en vult ze het scherm onder de kopbalk van Home Assistant precies op. Alleen de planner scrolt; de onderste navigatie van de planner blijft zichtbaar, ook na draaien van de telefoon. Optioneel in de kaart-YAML: `fullscreen: true` (altijd volledig scherm, ook buiten een panel-view) of `fullscreen: false` (het oude gedrag).
 
+Vanaf v5.21.0 bewaart een bereiding de buitentemperatuur en wind uit een `weather.*`-entiteit en toont die bij eerdere bereidingen. Optioneel in de kaart-YAML: `weather_entity: weather.forecast_home` om de entiteit zelf te kiezen. Zonder weerentiteit blijft het weer leeg.
+
 **Tip:** open in de Home Assistant-app **Profiel** (je naam linksonder) en kies dit dashboard bij **Dashboard** als standaard op dit apparaat. Dan opent de app direct in de planner.
 
 **Overstap vanaf handmatige versie:** voeg **niet** beide JavaScript-resources tegelijk toe. Vervang de oude `/local/BBQplanner/bbq-planner-ha-card.js`-resource door de nieuwe `/hacsfiles/...`-resource. Je bestaande kaart-YAML blijft gelijk. Maak eventueel eerst een back-up van je instellingen.

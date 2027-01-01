@@ -1,9 +1,9 @@
-/* BBQ-bereidingsplanner v5.20.1 — HACS/Home Assistant live bridge.
+/* BBQ-bereidingsplanner v5.21.0 — HACS/Home Assistant live bridge.
    Alleen publiek bekende entiteitsnamen, GEEN wachtwoorden / API-tokens.
    Deze custom Lovelace-kaart gebruikt de bestaande ingelogde Home Assistant-sessie. */
 (() => {
   'use strict';
-  const SOURCE=new URL('./BBQ_bereidingsplanner_MEATER_v4.html?v=5.20.1', import.meta.url).href;
+  const SOURCE=new URL('./BBQ_bereidingsplanner_MEATER_v4.html?v=5.21.0', import.meta.url).href;
   const PROBES={
     pro:'sensor.meater_probe_00e865be_',
     plus:'sensor.meater_probe_c7dbf045_'
@@ -31,6 +31,27 @@
     return {version:1,recipes:[...map.values()].filter(x=>x.kind==='recipe').map(x=>x.item).slice(-80),
       deleted:[...map.values()].filter(x=>x.kind==='deleted').map(x=>x.item).slice(-200)};
   }
+  /* v5.21: outdoor temperature (°C) and wind (km/h) from a Home Assistant weather entity, read only. Card option weather_entity
+     picks one; without it the usual home names, else the first weather.* with a value. No entity or no value: no weather. */
+  const WIND_KMH={'km/h':1,'m/s':3.6,'mph':1.609344,'kn':1.852,'ft/s':1.09728};
+  function cleanWeather(raw){
+    const num=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max?Math.round(v*10)/10:null;
+    const temp=num(raw?.temp,-60,60),wind=num(raw?.wind,0,300);
+    return temp===null&&wind===null?null:{temp,wind};
+  }
+  function readWeather(states,wanted){
+    const read=id=>{
+      const item=states?.[id];
+      if(!item||item.state==='unavailable'||item.state==='unknown')return null;
+      const a=item.attributes||{},t=a.temperature,w=a.wind_speed,f=WIND_KMH[a.wind_speed_unit];
+      return cleanWeather({temp:typeof t==='number'?(a.temperature_unit==='°F'?(t-32)/1.8:t):null,wind:typeof w==='number'&&f?w*f:null});
+    };
+    if(wanted)return read(String(wanted));
+    const ids=['weather.forecast_home','weather.forecast_thuis','weather.home','weather.thuis',
+      ...Object.keys(states||{}).filter(id=>id.startsWith('weather.')).sort()];
+    for(const id of ids){const found=read(id);if(found)return found;}
+    return null;
+  }
   const REVIEWS_KEY='bbq_planner_reviews_v1';
   function reviewKey(item){
     if(item&&typeof item.id==='string'&&item.id.trim())return item.id.trim().slice(0,220);
@@ -40,7 +61,9 @@
     if(!item||typeof item!=='object'||typeof item.name!=='string'||!item.name.trim())return null;
     const createdAt=Number.isFinite(Date.parse(item.createdAt))?new Date(item.createdAt).toISOString():new Date(0).toISOString();
     const num=(v,min,max)=>{const n=Number(v);return Number.isFinite(n)&&n>=min&&n<=max?n:null;};
+    const weather=cleanWeather(item.weather);
     return {
+      ...(weather?{weather}:{}),
       id:reviewKey(item),
       name:item.name.trim().slice(0,150),
       date:String(item.date||'').slice(0,40),
@@ -72,7 +95,7 @@
   function mergeReviews(remote,incoming){
     const map=new Map();
     for(const group of [cleanReviews(remote),cleanReviews(incoming)]){
-      for(const item of group.reviews){const key=reviewKey(item),old=map.get(key);map.set(key,old?.photo&&!item.photo?{...item,photo:old.photo}:item);}
+      for(const item of group.reviews){const key=reviewKey(item),old=map.get(key);const next=old?.photo&&!item.photo?{...item,photo:old.photo}:item;map.set(key,old?.weather&&!next.weather?{...next,weather:old.weather}:next);}
     }
     return {version:1,reviews:[...map.values()].sort((a,b)=>Date.parse(a.createdAt)-Date.parse(b.createdAt)).slice(-250)};
   }
@@ -265,7 +288,8 @@
         }
         probes[name]=result;
       }
-      return {__bbq:'bbq-ha-sensors-v1',probes};
+      const weather=offline?null:readWeather(this._hass.states,this._config?.weather_entity);
+      return {__bbq:'bbq-ha-sensors-v1',probes,...(weather?{weather}:{})};
     }
     _send(){
       if(!this._iframe?.contentWindow)return;

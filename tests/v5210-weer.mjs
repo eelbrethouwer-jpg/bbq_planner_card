@@ -58,8 +58,9 @@ async function run(browser,{states,config={},startedAt=START,phase='cooking',lat
   const planner=page.frames().find(f=>f.url().includes('BBQ_bereidingsplanner'));
   // De browserklok staat stil: met een vast interval pollen in plaats van per animatieframe.
   await planner.waitForFunction(()=>document.querySelector('#review-sync-status')?.dataset.sync==='connected',null,{polling:100});
-  // Tik in de app op "op de BBQ".
-  if(phase==='waiting'){await frame.locator('#v5-root [data-v5-act^="phase:"][data-v5-act$=":cooking"]').first().click();await page.waitForTimeout(1200);}
+  // Tik in de app op "op de BBQ" en wacht tot die tik in het gedeelde document staat (geen vaste wachttijd: WebKit in CI is trager).
+  if(phase==='waiting'){await frame.locator('#v5-root [data-v5-act^="phase:"][data-v5-act$=":cooking"]').first().click();
+    await page.waitForFunction(()=>window.__docs.bbq_planner_session_v1?.plan?.dishes?.[0]?.phase==='cooking',null,{polling:100,timeout:30000});}
   const tapped=await page.evaluate(()=>window.__docs.bbq_planner_session_v1?.plan?.dishes?.[0]?.weather??null);
   // Pas later opslaan: de klok gaat vooruit en Home Assistant meldt dan ander weer (of niets).
   if(advance)await context.clock.setFixedTime(new Date(Date.parse(NOW)+advance));

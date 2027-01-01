@@ -603,6 +603,30 @@ window.initBBQV5=function(b){
     if(ready>ce&&state!=='done')segs.push({kind:'rest',start:ce,end:ready});
     return {planned,expected:{start:s0,cookEnd:ce,ready,segs},state};
   }
+  // A dish planned after another one on the same kamado waits for it: when that one runs late, the expected (not the
+  // planned) times of the waiting dish move along. Dishes whose planned cook times overlap share the grill and stay put.
+  // A changeover is kept only where the planner itself asks for one (other set-up, under 15 min), never more than planned.
+  function changeover(a,z){
+    const p=(b.getSegments?b.getSegments(a.plan):[]).at(-1),q=(b.getSegments?b.getSegments(z.plan):[])[0];
+    const differs=p&&q&&(p.method!==q.method||p.grate!==q.grate||Math.abs(p.temp-q.temp)>60);
+    return differs?Math.min(15*MIN,z.plan.start-a.plan.cookEnd):0;
+  }
+  function queueWaiting(rows){
+    const planned=rows.filter(r=>r.times).sort((a,z)=>a.plan.start-z.plan.start);
+    for(const z of planned){
+      if(z.times.state!=='waiting')continue;
+      const e=z.times.expected;let free=e.start,after=null;
+      for(const a of planned){
+        if(a===z||kamOf(a.d)!==kamOf(z.d)||a.plan.cookEnd>z.plan.start)continue;
+        const at=a.times.expected.cookEnd+changeover(a,z);
+        if(at>free){free=at;after=a}
+      }
+      if(!after)continue;
+      const shift=free-e.start;
+      z.times.after=after.d;
+      z.times.expected={start:free,cookEnd:e.cookEnd+shift,ready:e.ready+shift,segs:e.segs.map(x=>({kind:x.kind,start:x.start+shift,end:x.end+shift}))};
+    }
+  }
   function liveModel(now=Date.now()){
     const c=b.calculate(),s=state(),plans=new Map((c.dishes||[]).map(x=>[String(x.id),x]));
     livePlan=plans;
@@ -610,6 +634,7 @@ window.initBBQV5=function(b){
       const plan=plans.get(String(d.id)),est=b.getEstimate&&d.phase!=='done'?b.getEstimate(d,plan||{}):null;
       return {d,plan,est,times:dishTimes(d,plan,est,now)};
     });
+    queueWaiting(rows);
     // Expected serve time: every dish has to be ready (single serve time only; multi-course keeps its own slots).
     let expectedServe=null,proposal=null;
     const readies=rows.map(r=>r.times?.expected.ready).filter(Number.isFinite);
@@ -705,7 +730,7 @@ window.initBBQV5=function(b){
     if(d.phase==='done')return 'gereed';
     if(d.phase==='resting')return 'rusttijd loopt';
     if(d.phase==='cooking'&&est&&est.ok)return {curve:'eigen schatting',meater:'MEATER-ETA',manual:'handmatige meting',start:'geschat, geen meting'}[est.source]||'planning';
-    return 'planning';
+    return r.times.after?'wacht op '+r.times.after.name:'planning';
   }
   // null when there is nothing to combine: one kamado, separate serve moments, everything done or a dish without a time.
   function togetherModel(model){

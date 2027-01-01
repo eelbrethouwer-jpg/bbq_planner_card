@@ -1,8 +1,8 @@
 /* v5.21.0 weer bij de bereiding (Playwright, Chromium + WebKit; 390 px).
    FIXTURES ONLY: de echte HA-kaart (dist/bbq_planner_card.js) met de echte planner in haar iframe, een nagebootste hass (weerentiteit en
    gebruikersdocumenten in het geheugen) en een nagebootste browserklok. Geen Home Assistant, MEATER of echte iPhone.
-   Toetst: "Sessie afronden" bewaart buitentemperatuur en wind (omgerekend naar °C en km/h) lokaal en in het HA-document; de historie
-   toont ze; zonder weerentiteit of bij een oude start blijft het veld weg; oude reviews blijven gelijk; de kaart schrijft niets naar
+   Toetst: het weer van tijdens de bereiding (omgerekend naar °C en km/h) gaat mee met "Sessie afronden", ook uren later en na een
+   bereiding van 25 uur, lokaal en in het HA-document; de historie toont het; zonder meting tijdens de bereiding blijft het veld weg; oude reviews blijven gelijk; de kaart schrijft niets naar
    apparaten; een review zonder weer uit een ouder apparaat wist het bewaarde weer niet.
    De bereiding heeft een handmatig ingevoerde eindkern (zonder eindkern maakt de bestaande HA-sync er 0 van; dat is niet van v5.21). */
 import assert from 'node:assert/strict';
@@ -29,11 +29,11 @@ const OLD={id:'oud-1',name:'Ribeye 500 g',date:'1-11-2026',createdAt:'2026-11-01
 const weather=(attributes,state='cloudy')=>({state,attributes,last_updated:NOW});
 const METRIC=weather({temperature:4.2,temperature_unit:'°C',wind_speed:18,wind_speed_unit:'km/h'});
 
-async function run(browser,{states,config={},startedAt=START}){
+async function run(browser,{states,config={},startedAt=START,phase='cooking',later=null,stored=null,advance=0}){
   const plan=JSON.parse(JSON.stringify(FIXTURE.state));
   plan.dishes=[plan.dishes[0]];
-  Object.assign(plan.dishes[0],{phase:'resting',startedAt,restAt:startedAt+65*60000,doneAt:null,
-    manual:{points:[{t:startedAt+50*60000,core:54.5}],grill:null}});
+  Object.assign(plan.dishes[0],{phase,cook:180,startedAt,restAt:phase==='resting'?startedAt+65*60000:null,doneAt:null,
+    manual:{points:[{t:startedAt+50*60000,core:54.5}],grill:null},...(stored?{weather:stored}:{})});
   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,timezoneId:'Europe/Amsterdam',locale:'nl-NL',serviceWorkers:'block'});
   await context.addInitScript(([plan,session,old])=>{if(window.parent===window||localStorage.getItem('__seeded'))return;
     localStorage.setItem('kamado-bereidingsplanner-v1',JSON.stringify(plan));localStorage.setItem('bbq-v5-session-v1',JSON.stringify(session));
@@ -58,14 +58,21 @@ async function run(browser,{states,config={},startedAt=START}){
   const planner=page.frames().find(f=>f.url().includes('BBQ_bereidingsplanner'));
   // De browserklok staat stil: met een vast interval pollen in plaats van per animatieframe.
   await planner.waitForFunction(()=>document.querySelector('#review-sync-status')?.dataset.sync==='connected',null,{polling:100});
+  // Tik in de app op "op de BBQ".
+  if(phase==='waiting'){await frame.locator('#v5-root [data-v5-act^="phase:"][data-v5-act$=":cooking"]').first().click();await page.waitForTimeout(1200);}
+  const tapped=await page.evaluate(()=>window.__docs.bbq_planner_session_v1?.plan?.dishes?.[0]?.weather??null);
+  // Pas later opslaan: de klok gaat vooruit en Home Assistant meldt dan ander weer (of niets).
+  if(advance)await context.clock.setFixedTime(new Date(Date.parse(NOW)+advance));
+  if(later)await page.evaluate(states=>{const card=document.querySelector('bbq-planner-meater-card');card.hass={...card._hass,states};},later);
+  if(later)await page.waitForTimeout(200);
   const click=async a=>{await frame.locator('#v5-root [data-v5-act="'+a+'"]').first().click();await page.waitForTimeout(150);};
   await click('finish');await click('finish-confirm');
-  await page.waitForFunction(()=>window.__docs.bbq_planner_reviews_v1?.reviews?.length===2,null,{polling:100});
+  await page.waitForFunction(()=>window.__docs.bbq_planner_reviews_v1?.reviews?.length>=2,null,{polling:100});
   const local=await planner.evaluate(()=>JSON.parse(localStorage.getItem('kamado-reviews-v1')));
   const remote=await page.evaluate(()=>window.__docs.bbq_planner_reviews_v1.reviews);
   await click('history');
   const history=await frame.locator('#v46-history').evaluate(el=>el.innerText.replace(/\s+/g,' '));
-  return {context,page,frame,planner,errors,local,remote,history,
+  return {context,page,frame,planner,errors,local,remote,history,tapped,
     saved:local.find(r=>r.comment!=='oud'),synced:remote.find(r=>r.comment!=='oud')};
 }
 
@@ -77,7 +84,7 @@ try{
    assert.deepEqual(s.saved.weather,{temp:4.2,wind:18},name+': weer lokaal bewaard');
    assert.deepEqual(s.synced.weather,{temp:4.2,wind:18},name+': weer in het HA-document');
    assert.ok(!('weather' in s.local.find(r=>r.comment==='oud')),name+': oude review krijgt geen veld');
-   assert.match(s.history,/Weer bij de bereiding: 16-11-2026: buiten 4 °C, wind 18 km\/h · 65 min/,name+': historie toont het weer: '+s.history);
+   assert.match(s.history,/Weer bij de bereiding: 16-11-2026: buiten 4 °C, wind 18 km\/h/,name+': historie toont het weer: '+s.history);
    assert.deepEqual(await s.page.evaluate(()=>window.__calls),[],name+': geen service-aanroepen');
    // Een ouder apparaat kent het veld niet: zijn kopie mag het weer niet wissen.
    await s.planner.evaluate(()=>{const r=JSON.parse(localStorage.getItem('kamado-reviews-v1')).map(x=>{delete x.weather;return x;});
@@ -97,7 +104,8 @@ try{
      ['geen weerentiteit',{states:{}}],
      ['entiteit niet beschikbaar',{states:{'weather.forecast_home':weather(METRIC.attributes,'unavailable')}}],
      ['gekozen entiteit ontbreekt',{config:{weather_entity:'weather.weg'},states:{'weather.forecast_home':METRIC}}],
-     ['bereiding van langer dan 24 uur geleden',{states:{'weather.forecast_home':METRIC},startedAt:START-48*3600000}],
+     ['pas gezien als het gerecht al rust',{states:{'weather.forecast_home':METRIC},phase:'resting'}],
+     ['vergeten bereiding van gisteren zonder meting',{states:{'weather.forecast_home':METRIC},startedAt:START-48*3600000}],
    ]){
     s=await run(browser,options);
     assert.ok(!('weather' in s.saved)&&!('weather' in s.synced),name+': '+label+': geen weerveld');
@@ -105,6 +113,29 @@ try{
     assert.deepEqual(s.errors,[],name+': '+label+': geen fouten');
     await s.context.close();
    }
+   // Uitgesteld opslaan: de meting van tijdens de bereiding telt, niet het weer van het moment van opslaan.
+   const MORNING=weather({temperature:-3,temperature_unit:'°C',wind_speed:2,wind_speed_unit:'km/h'});
+   s=await run(browser,{states:{'weather.forecast_home':METRIC},later:{'weather.forecast_home':MORNING},advance:14*3600000});
+   assert.deepEqual(s.synced.weather,{temp:4.2,wind:18},name+': de volgende ochtend opslaan houdt het weer van de bereiding');
+   await s.context.close();
+
+   // Low-and-slow van 25 uur: de bij de start bewaarde meting gaat mee, ook als de sensor nu ontbreekt.
+   const long=START-23*3600000;
+   s=await run(browser,{states:{},startedAt:long,stored:{from:long,temp:7,wind:12}});
+   assert.deepEqual(s.synced.weather,{temp:7,wind:12},name+': bereiding van 25 uur houdt het weer');
+   await s.context.close();
+
+   // Een meting van een eerdere start van hetzelfde gerecht telt niet.
+   s=await run(browser,{states:{},stored:{from:START-3600000,temp:7,wind:12}});
+   assert.ok(!('weather' in s.synced),name+': meting van een eerdere start vervalt');
+   await s.context.close();
+
+   // Tik op "op de BBQ" in de app: de meting staat direct bij het gerecht, ook in het gedeelde sessiedocument.
+   s=await run(browser,{states:{'weather.forecast_home':METRIC},phase:'waiting',startedAt:null,later:{'weather.forecast_home':MORNING},advance:14*3600000});
+   assert.deepEqual(s.tapped,{from:Date.parse(NOW),temp:4.2,wind:18},name+': meting bij het gerecht in het sessiedocument');
+   assert.deepEqual(s.synced.weather,{temp:4.2,wind:18},name+': getikte start, later opgeslagen');
+   assert.deepEqual(s.errors,[],name+': tik op de BBQ: geen fouten');
+   await s.context.close();
    console.log('OK v5.21.0 weer bij de bereiding: '+name);
   }finally{await browser.close();}
  }

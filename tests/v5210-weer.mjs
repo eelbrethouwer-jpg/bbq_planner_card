@@ -38,7 +38,9 @@ async function run(browser,{states,config={},startedAt=START,phase='cooking',lat
   await context.addInitScript(([plan,session,old])=>{if(window.parent===window||localStorage.getItem('__seeded'))return;
     localStorage.setItem('kamado-bereidingsplanner-v1',JSON.stringify(plan));localStorage.setItem('bbq-v5-session-v1',JSON.stringify(session));
     localStorage.setItem('kamado-reviews-v1',JSON.stringify([old]));localStorage.setItem('__seeded','1');},[plan,FIXTURE.session,OLD]);
-  await context.clock.install({time:new Date(NOW)});
+  // Alleen de datum staat vast; timers blijven echt. Met context.clock staan in WebKit (Playwright 1.56.1) alle timers in het iframe stil.
+  await context.addInitScript(now=>{window.__now=now;const Real=Date;window.Date=class extends Real{
+    constructor(...a){if(a.length)super(...a);else super(window.__now);}static now(){return window.__now;}};},Date.parse(NOW));
   const page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(String(e)));
   await page.goto(origin+'/ha');
@@ -54,16 +56,14 @@ async function run(browser,{states,config={},startedAt=START,phase='cooking',lat
   },[states,config]);
   const frame=page.frameLocator('iframe');
   await frame.locator('#v5-root').waitFor();
-  await context.clock.setFixedTime(new Date(NOW));
   const planner=page.frames().find(f=>f.url().includes('BBQ_bereidingsplanner'));
-  // De browserklok staat stil: met een vast interval pollen in plaats van per animatieframe.
   await planner.waitForFunction(()=>document.querySelector('#review-sync-status')?.dataset.sync==='connected',null,{polling:100});
-  // Tik in de app op "op de BBQ" en wacht tot die tik in het gedeelde document staat (geen vaste wachttijd: WebKit in CI is trager).
+  // Tik in de app op "op de BBQ" en wacht tot die tik in het gedeelde document staat (geen vaste wachttijd).
   if(phase==='waiting'){await frame.locator('#v5-root [data-v5-act^="phase:"][data-v5-act$=":cooking"]').first().click();
     await page.waitForFunction(()=>window.__docs.bbq_planner_session_v1?.plan?.dishes?.[0]?.phase==='cooking',null,{polling:100,timeout:30000});}
   const tapped=await page.evaluate(()=>window.__docs.bbq_planner_session_v1?.plan?.dishes?.[0]?.weather??null);
   // Pas later opslaan: de klok gaat vooruit en Home Assistant meldt dan ander weer (of niets).
-  if(advance)await context.clock.setFixedTime(new Date(Date.parse(NOW)+advance));
+  if(advance)for(const f of page.frames())await f.evaluate(now=>{window.__now=now;},Date.parse(NOW)+advance);
   if(later)await page.evaluate(states=>{const card=document.querySelector('bbq-planner-meater-card');card.hass={...card._hass,states};},later);
   if(later)await page.waitForTimeout(200);
   const click=async a=>{await frame.locator('#v5-root [data-v5-act="'+a+'"]').first().click();await page.waitForTimeout(150);};

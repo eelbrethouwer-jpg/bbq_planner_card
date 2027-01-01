@@ -3,7 +3,8 @@
    gebruikersdocumenten in het geheugen) en een nagebootste browserklok. Geen Home Assistant, MEATER of echte iPhone.
    Toetst: het weer van tijdens de bereiding (omgerekend naar °C en km/h) gaat mee met "Sessie afronden", ook uren later en na een
    bereiding van 25 uur, lokaal en in het HA-document; de historie toont het; zonder meting tijdens de bereiding blijft het veld weg; oude reviews blijven gelijk; de kaart schrijft niets naar
-   apparaten; een review zonder weer uit een ouder apparaat wist het bewaarde weer niet.
+   apparaten; een review zonder weer uit een ouder apparaat wist het bewaarde weer niet; een later ontvangen eerste meting komt zonder handeling
+   in de gedeelde sessie (nieuwere wijzigingen van een ander apparaat blijven) en gaat mee bij afronden op dat andere apparaat.
    De bereiding heeft een handmatig ingevoerde eindkern (zonder eindkern maakt de bestaande HA-sync er 0 van; dat is niet van v5.21). */
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -77,6 +78,74 @@ async function run(browser,{states,config={},startedAt=START,phase='cooking',lat
     saved:local.find(r=>r.comment!=='oud'),synced:remote.find(r=>r.comment!=='oud')};
 }
 
+// Eén apparaat met een HA-gebruikersopslag die met andere apparaten wordt gedeeld (ha = Map in dit testproces).
+async function device(browser,ha,{states,plan}){
+  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,timezoneId:'Europe/Amsterdam',locale:'nl-NL',serviceWorkers:'block'});
+  await context.addInitScript(([plan,session])=>{if(window.parent===window||localStorage.getItem('__seeded'))return;
+    localStorage.setItem('kamado-bereidingsplanner-v1',JSON.stringify(plan));localStorage.setItem('bbq-v5-session-v1',JSON.stringify(session));
+    localStorage.setItem('__seeded','1');},[plan,FIXTURE.session]);
+  await context.addInitScript(now=>{const Real=Date;window.Date=class extends Real{constructor(...a){if(a.length)super(...a);else super(now);}static now(){return now;}};},Date.parse(NOW));
+  const page=await context.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(String(e)));
+  await page.exposeFunction('__get',key=>ha.has(key)?JSON.parse(ha.get(key)):null);
+  await page.exposeFunction('__set',(key,value)=>{ha.set(key,JSON.stringify(value));});
+  await page.goto(origin+'/ha');
+  await page.addScriptTag({url:origin+'/dist/bbq_planner_card.js',type:'module'});
+  await page.evaluate(states=>{
+    const card=document.createElement('bbq-planner-meater-card');card.setConfig({});document.body.appendChild(card);
+    card.hass={states,connected:true,callService:async()=>{},connection:{sendMessagePromise:async m=>{
+      if(m.type==='frontend/get_user_data')return {value:await window.__get(m.key)};
+      if(m.type==='frontend/set_user_data')await window.__set(m.key,m.value);
+      return {};
+    }}};
+  },states);
+  const frame=page.frameLocator('iframe');
+  await frame.locator('#v5-root').waitFor();
+  const planner=page.frames().find(f=>f.url().includes('BBQ_bereidingsplanner'));
+  await planner.waitForFunction(()=>/^✓/.test(document.querySelector('#v518-sync-status')?.textContent||''),null,{polling:100});
+  const weather=states=>page.evaluate(states=>{const card=document.querySelector('bbq-planner-meater-card');card.hass={...card._hass,states};},states);
+  return {context,page,frame,planner,errors,weather};
+}
+const SESSION_DOC='bbq_planner_session_v1';
+const sessionDoc=ha=>ha.has(SESSION_DOC)?JSON.parse(ha.get(SESSION_DOC)):null;
+async function until(fn,msg){const end=Date.now()+15000;while(!fn()){assert.ok(Date.now()<end,'time-out: '+msg);await new Promise(r=>setTimeout(r,100));}}
+const cookingPlan=()=>{const plan=JSON.parse(JSON.stringify(FIXTURE.state));plan.dishes=[plan.dishes[0]];
+  Object.assign(plan.dishes[0],{phase:'cooking',cook:180,startedAt:START,restAt:null,doneAt:null,manual:{points:[{t:START+50*60000,core:54.5}],grill:null}});return plan;};
+
+// De sensor ontbreekt bij de start en komt later: de eerste meting moet zonder handeling in de gedeelde sessie komen.
+async function laterMeasurement(browser,name){
+  const ha=new Map(),MORNING=weather({temperature:-3,temperature_unit:'°C',wind_speed:2,wind_speed_unit:'km/h'}),first={from:START,temp:4.2,wind:18};
+  const A=await device(browser,ha,{states:{},plan:cookingPlan()});
+  await until(()=>sessionDoc(ha),name+': A zet de bereiding in HA');
+  // Een ander apparaat heeft intussen iets gewijzigd dat A nog niet kent.
+  const newer=sessionDoc(ha);newer.updatedAt+=5000;newer.device='anderapparaat1';newer.plan.dishes[0].name='Gewijzigd elders';
+  ha.set(SESSION_DOC,JSON.stringify(newer));
+  await A.weather({'weather.forecast_home':METRIC});
+  await until(()=>sessionDoc(ha).plan.dishes[0].weather,name+': later ontvangen meting komt in de gedeelde sessie');
+  let doc=sessionDoc(ha);
+  assert.deepEqual(doc.plan.dishes[0].weather,first,name+': eerste meting gedeeld');
+  assert.equal(doc.plan.dishes[0].name,'Gewijzigd elders',name+': nieuwere wijziging van het andere apparaat blijft');
+  assert.equal(doc.updatedAt,newer.updatedAt+1,name+': alleen de meting is nieuw');
+  await A.page.waitForTimeout(1200);
+  assert.deepEqual(sessionDoc(ha),doc,name+': A schrijft daarna niet over');
+  // Apparaat B rondt af terwijl het daar ander weer is.
+  const B=await device(browser,ha,{states:{'weather.forecast_home':MORNING},plan:cookingPlan()});
+  for(const a of ['finish','finish-confirm']){await B.frame.locator('#v5-root [data-v5-act="'+a+'"]').first().click();await B.page.waitForTimeout(150);}
+  await until(()=>ha.has('bbq_planner_reviews_v1')&&JSON.parse(ha.get('bbq_planner_reviews_v1')).reviews.length,name+': B rondt af');
+  assert.deepEqual(JSON.parse(ha.get('bbq_planner_reviews_v1')).reviews[0].weather,{temp:4.2,wind:18},name+': afronden op B houdt de eerste meting');
+  assert.deepEqual([...A.errors,...B.errors],[],name+': apparaatwissel: geen fouten');
+  await A.context.close();await B.context.close();
+
+  // Gemeten voordat de gedeelde sessie binnen is: na het ontvangen alsnog delen.
+  ha.clear();
+  ha.set(SESSION_DOC,JSON.stringify({version:1,updatedAt:Date.parse(NOW)-60000,device:'anderapparaat1',plan:cookingPlan(),session:FIXTURE.session}));
+  const C=await device(browser,ha,{states:{'weather.forecast_home':METRIC},plan:cookingPlan()});
+  await until(()=>sessionDoc(ha).plan.dishes[0].weather,name+': meting van vóór de verbinding wordt gedeeld');
+  assert.deepEqual(sessionDoc(ha).plan.dishes[0].weather,first,name+': meting van vóór de verbinding');
+  assert.deepEqual(C.errors,[],name+': vóór de verbinding: geen fouten');
+  await C.context.close();
+}
+
 try{
  for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   const browser=await engine.launch({headless:true});
@@ -137,6 +206,7 @@ try{
    assert.deepEqual(s.synced.weather,{temp:4.2,wind:18},name+': getikte start, later opgeslagen');
    assert.deepEqual(s.errors,[],name+': tik op de BBQ: geen fouten');
    await s.context.close();
+   await laterMeasurement(browser,name);
    console.log('OK v5.21.0 weer bij de bereiding: '+name);
   }finally{await browser.close();}
  }

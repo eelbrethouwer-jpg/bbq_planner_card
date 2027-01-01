@@ -1861,11 +1861,25 @@ function v521Capture(){
  return changed;
 }
 /* Bij een nieuwe meting zonder handeling van de gebruiker: wel bewaren, maar dit apparaat niet als nieuwste versie melden (v518SyncSoon).
-   De meting gaat mee met de volgende echte wijziging. */
+   De planning van dit apparaat gaat dus niet mee; alleen de meting gaat naar de gedeelde bereiding (v521Share). */
 var v521Quiet=false;
 function v521Keep(){
  if(!v521Capture())return;
  v521Quiet=true;try{persist();}finally{v521Quiet=false;}
+ v521Share();
+}
+/* Stuur alleen de metingen naar Home Assistant; de kaart vult ze in de daar bewaarde bereiding aan (zelfde gerecht, zelfde start, nog
+   zonder meting), zodat nieuwere wijzigingen van andere apparaten blijven staan. shared = de zojuist ontvangen gedeelde planning:
+   dan alleen wat daar nog ontbreekt (bijvoorbeeld gemeten voordat de verbinding er was). */
+function v521Share(shared){
+ if(!v518Ready||!v518Connected||v518Meta.off||!v518Framed())return;
+ const weather=state.dishes.filter(d=>{
+  if(!v521Stored(d))return false;
+  if(!shared)return true;
+  const other=shared.dishes.find(x=>x&&x.id===d.id&&x.startedAt===d.startedAt);
+  return !!other&&!v521Stored(other);
+ }).map(d=>({id:d.id,...d.weather}));
+ if(weather.length)window.parent.postMessage({__bbq:'bbq-session-write-v1',weather},location.origin);
 }
 function v521Field(d){const w=v521Stored(d);return w?{weather:w}:{};}
 function v521Text(w){
@@ -3654,6 +3668,7 @@ function v518Receive(doc){
  if(v518Meta.off||!v518Framed()){v518RenderUi();return;}
  const valid=doc&&typeof doc==='object'&&doc.version===1&&Number.isFinite(doc.updatedAt)&&doc.plan&&Array.isArray(doc.plan.dishes);
  if(!valid){v518Publish();return;} // nog niets in Home Assistant: dit apparaat begint
+ v521Share(doc.plan);
  if(doc.updatedAt===v518Meta.updatedAt&&(doc.device===v518Meta.device||doc.device<v518Meta.device||v518Stable([doc.plan,doc.session])===v518LastSig)){v518Pending=null;v518Status('✓ Zelfde bereiding als je andere apparaten · via dit Home Assistant-account.',true);return;}
  if(doc.updatedAt>v518Meta.updatedAt||(doc.updatedAt===v518Meta.updatedAt&&doc.device>v518Meta.device)){v518Apply(doc,!v518Meta.updatedAt);return;}
  v518Publish(); // dit apparaat heeft een nieuwere versie

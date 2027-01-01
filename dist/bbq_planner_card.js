@@ -476,6 +476,29 @@
         this._sendSession(doc);
       }).catch(e=>this._sendSessionError(e));
     }
+    /* v5.21: add a first weather reading to the stored preparation without replacing that device's newer plan. Only a dish with
+       the same id and start that has no reading yet gets one. updatedAt moves 1 ms so other devices take it over, while any real
+       change made after the stored version still wins. */
+    _saveSessionWeather(readings){
+      this._sessionQueue=this._sessionQueue.catch(()=>{}).then(async()=>{
+        const connection=this._hass?.connection;
+        if(!connection?.sendMessagePromise)throw Error('Home Assistant niet beschikbaar');
+        const doc=cleanSession((await connection.sendMessagePromise({type:'frontend/get_user_data',key:SESSION_DOC}))?.value);
+        if(!doc)return;
+        let changed=false;
+        const dishes=doc.plan.dishes.map(dish=>{
+          const reading=readings.slice(0,60).find(r=>r&&r.id===dish?.id&&r.from===dish?.startedAt);
+          const weather=reading&&cleanWeather(reading);
+          if(!weather||!Number.isFinite(reading.from)||(dish.weather?.from===dish.startedAt&&cleanWeather(dish.weather)))return dish;
+          changed=true;
+          return {...dish,weather:{from:reading.from,...weather}};
+        });
+        if(!changed)return;
+        const next={...doc,updatedAt:doc.updatedAt+1,plan:{...doc.plan,dishes}};
+        await connection.sendMessagePromise({type:'frontend/set_user_data',key:SESSION_DOC,value:next});
+        this._sendSession(next);
+      }).catch(e=>this._sendSessionError(e));
+    }
     async _sendNotification(payload){
       const service=String(payload.service||'').trim();
       const message=String(payload.message||'').slice(0,230);
@@ -506,6 +529,7 @@
       if(event.data.__bbq==='bbq-reviews-write-v1'&&event.data.reviews&&typeof event.data.reviews==='object')this._saveReviews(event.data.reviews);
       if(event.data.__bbq==='bbq-session-request-v1')this._loadSession();
       if(event.data.__bbq==='bbq-session-write-v1'&&event.data.doc&&typeof event.data.doc==='object')this._saveSession(event.data.doc);
+      if(event.data.__bbq==='bbq-session-write-v1'&&Array.isArray(event.data.weather))this._saveSessionWeather(event.data.weather);
       if(event.data.__bbq==='bbq-notify-request-v1')this._sendNotification(event.data);
       if(event.data.__bbq==='bbq-child-height-v1'){
         const h=Number(event.data.height);

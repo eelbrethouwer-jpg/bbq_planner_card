@@ -1,6 +1,11 @@
 # Changelog
 
-> Actueel gepubliceerd: [v5.18.1](https://github.com/eelbrethouwer-jpg/bbq_planner_card/releases/tag/v5.18.1) (20 december 2026). Een open PR is nog geen gepubliceerde versie.
+> Actueel gepubliceerd: [v5.20.1](https://github.com/eelbrethouwer-jpg/bbq_planner_card/releases/tag/v5.20.1) (25 december 2026). Een open PR is nog geen gepubliceerde versie.
+
+## v5.20.2 — Uitloop schuift door naar het volgende gerecht
+- Loopt een gerecht uit, dan schuiven de verwachte start- en serveertijd van het gerecht dat op dezelfde kamado wacht mee (PR #87, `dist/bbq-v5.js`). Tijdlijn, takenregels, **Samen serveren** en het planningsvoorstel rekenen daarmee; dit heft de beperking van v5.19.0 op.
+- Ruimte in de planning vangt uitloop eerst op; gerechten die gepland tegelijk op het rooster liggen, schuiven niet. De planning wijzigt alleen na bevestigen. Opslag, recepten, reviews en HA-koppeling zijn ongewijzigd.
+- Tests: nieuw `tests/v5202-uitloop-doorschuiven.mjs` (in `tests/run-browser-suite.mjs`), met nagebootste gegevens. CI op PR HEAD `bbe09af` groen. Niet getest op echte iPhone, Home Assistant of MEATER.
 
 ## v5.20.1 — Kerstdiner met één tik laden
 - Vandaag toont alleen op 25 december 2026 de regel **Kerstdiner 2026 laden** (ingebouwd plan `V5201_KERSTPLAN`, `v5201PlanLaden` = de bestaande laadroute van `uploadPlanJson`). Bevestiging blijft verplicht; geen nieuwe opslagsleutel.

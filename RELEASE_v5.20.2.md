@@ -1,6 +1,6 @@
 # BBQ Planner v5.20.2 — uitloop schuift door naar het volgende gerecht
 
-Publicatie wacht op akkoord van de eigenaar.
+Publicatie: goedgekeurd door de eigenaar op 2027-01-01
 
 ## Wat is hersteld
 - Loopt een gerecht uit en staat er op dezelfde kamado een gerecht te wachten dat erna gepland is, dan schuiven de **verwachte** start- en serveertijd van dat wachtende gerecht mee. De tijdlijn, de takenregels en de kaart **Samen serveren** rekenen daarmee.

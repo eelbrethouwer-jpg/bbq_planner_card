@@ -1,5 +1,12 @@
 # PROJECT_STATUS — BBQ Planner
 <!-- pitmaster-herstel -->
+## 1 januari 2027 — releasevoorstel v5.20.2: uitloop schuift door
+- **Gebouwd:** verwachte start- en serveertijd van een wachtend gerecht op dezelfde kamado schuiven mee met uitloop (PR #87, gemerged op 1 januari 2027, `main` @ `ebd002e4e034df96bab868de775a81267b393c5f`). Sinds release v5.20.1 (`ddfbfab`) is dit de enige PR. Alleen weergave; geen wijziging van opslag, engine of MEATER/HA-koppeling.
+- **Getest:** CI op PR HEAD `bbe09af` groen (HACS, JavaScript/PWA, DOM, mobiele browser, versies), inclusief de nieuwe `tests/v5202-uitloop-doorschuiven.mjs`, met nagebootste gegevens.
+- **Niet getest:** echte iPhone/PWA, echte Home Assistant, echte MEATER. Geen review door de regisseur.
+- **Release:** akkoord van de eigenaar op 1 januari 2027 (cockpit, "Merge en release"); `RELEASE_v5.20.2.md` bevat de goedkeuringsregel, mergen van dit releasevoorstel publiceert. Publicatie nog niet geverifieerd.
+- **Aandachtspunt:** de open PR #86 gebruikt v5.21.0 en raakt dezelfde versieregels.
+
 ## 23 december 2026 — releasevoorstel v5.19.0: Samen serveren
 - **Gebouwd:** kaart **Samen serveren** op Live (PR #78, gemerged op 23 december 2026, `main` @ `66cc4fba5e0d222544a6e5185301e674cc6e2156`). Sinds release v5.18.1 (`32064ae`) is dit de enige PR. Geen wijziging van opslag, engine of MEATER/HA-koppeling.
 - **Getest:** CI op PR HEAD `b86bc13` groen (HACS, JavaScript/PWA, DOM, mobiele browser, versies), inclusief de nieuwe `tests/samen-serveren.mjs`, met nagebootste gegevens.

@@ -1,5 +1,12 @@
 # PROJECT_STATUS — BBQ Planner
 <!-- pitmaster-herstel -->
+## 2 januari 2027 — releasevoorstel v5.21.0: weer bij de bereiding
+- **Gebouwd:** een bereiding in Home Assistant bewaart buitentemperatuur en wind en toont die in de historie (PR #86, gemerged op 2 januari 2027, `main` @ `618e64155c9304421a90aea64befadf641f18cb8`). Sinds release v5.20.2 (`c5e5901`) is dit de enige PR. Nieuwe optionele velden `weather` op gerecht en review, nieuw HA-document `bbq_planner_weather_v1`; geen nieuwe schrijfacties naar apparaten, engine ongewijzigd.
+- **Getest:** CI op PR HEAD `970472a` groen (HACS, JavaScript/PWA, DOM, mobiele browser, versies), inclusief de nieuwe `tests/v5210-weer.mjs`, met nagebootste gegevens.
+- **Niet getest:** echte iPhone/PWA, echte Home Assistant (ook niet het delen van het weer tussen echte apparaten), echte MEATER. Geen review door de regisseur.
+- **Release:** akkoord van de eigenaar op 2 januari 2027 (cockpit, "Merge en release"); `RELEASE_v5.21.0.md` bevat de goedkeuringsregel, mergen van dit releasevoorstel publiceert. Publicatie nog niet geverifieerd.
+- **Bekende fout (al vóór deze versie, niet opgelost):** `cleanReview` in `dist/bbq_planner_card.js` maakt van een lege eindkern of meting een `0`, waardoor een bereiding zonder eindkern na synchroniseren dubbel in de historie kan komen. Aparte herstelopdracht aanbevolen.
+
 ## 1 januari 2027 — releasevoorstel v5.20.2: uitloop schuift door
 - **Gebouwd:** verwachte start- en serveertijd van een wachtend gerecht op dezelfde kamado schuiven mee met uitloop (PR #87, gemerged op 1 januari 2027, `main` @ `ebd002e4e034df96bab868de775a81267b393c5f`). Sinds release v5.20.1 (`ddfbfab`) is dit de enige PR. Alleen weergave; geen wijziging van opslag, engine of MEATER/HA-koppeling.
 - **Getest:** CI op PR HEAD `bbe09af` groen (HACS, JavaScript/PWA, DOM, mobiele browser, versies), inclusief de nieuwe `tests/v5202-uitloop-doorschuiven.mjs`, met nagebootste gegevens.

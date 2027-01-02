@@ -1,6 +1,6 @@
 # BBQ Planner v5.21.0 — weer bij de bereiding
 
-Publicatie wacht op akkoord van de eigenaar.
+Publicatie: goedgekeurd door de eigenaar op 2027-01-02
 
 ## Wat is nieuw
 - In Home Assistant bewaart een bereiding de buitentemperatuur (°C) en de wind (km/h), bij **Sessie afronden** en bij een review.

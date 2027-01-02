@@ -1,6 +1,12 @@
 # Changelog
 
-> Actueel gepubliceerd: [v5.20.1](https://github.com/eelbrethouwer-jpg/bbq_planner_card/releases/tag/v5.20.1) (25 december 2026). Een open PR is nog geen gepubliceerde versie.
+> Actueel gepubliceerd: [v5.20.2](https://github.com/eelbrethouwer-jpg/bbq_planner_card/releases/tag/v5.20.2) (1 januari 2027). Een open PR is nog geen gepubliceerde versie.
+
+## v5.21.0 — Weer bij de bereiding
+- In Home Assistant bewaart een bereiding de buitentemperatuur (°C) en de wind (km/h), zichtbaar bij **Vorige bereidingen** en bij eerdere reviews (PR #86). Bron is een `weather.*`-entiteit (kaartoptie `weather_entity`, anders thuis of de eerste met een waarde); alleen lezen. Zonder entiteit of op de openbare website blijft het weer leeg.
+- Bewaard wordt de eerste meting terwijl het gerecht op de BBQ ligt en de app open is; temperatuur en wind worden los aangevuld. Nieuwe optionele velden `weather` op een gerecht en op een review; oude gegevens blijven werken. Tijden en schattingen zijn ongewijzigd.
+- Metingen gaan naar andere apparaten via een eigen HA-document `bbq_planner_weather_v1` (berichttypen `bbq-weather-write-v1` en `bbq-weather-snapshot-v1`), los van de planning. De vroegste meting telt.
+- Tests: nieuw `tests/v5210-weer.mjs` (in `tests/run-browser-suite.mjs`), met nagebootste Home Assistant. CI op PR HEAD `970472a` groen. Niet getest op echte iPhone, Home Assistant of MEATER.
 
 ## v5.20.2 — Uitloop schuift door naar het volgende gerecht
 - Loopt een gerecht uit, dan schuiven de verwachte start- en serveertijd van het gerecht dat op dezelfde kamado wacht mee (PR #87, `dist/bbq-v5.js`). Tijdlijn, takenregels, **Samen serveren** en het planningsvoorstel rekenen daarmee; dit heft de beperking van v5.19.0 op.

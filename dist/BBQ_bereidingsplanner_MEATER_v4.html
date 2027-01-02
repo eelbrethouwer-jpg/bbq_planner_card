@@ -1731,7 +1731,7 @@ window.addEventListener('message',ev=>{
  if(!ev.data||ev.data.__bbq!=='bbq-ha-sensors-v1'||!ev.data.probes)return;
  meaterBridgeSeen=true;
  v521Weather=v521Clean(ev.data.weather);
- v521Keep();
+ v521Sync();
  for(const probe of ['pro','plus']){
   const data=ev.data.probes[probe];if(!data||typeof data!=='object')continue;
   const filtered={};for(const key of MEATER_KEYS){const val=data[key];if(val&&typeof val==='object'){filtered[key]={state:String(val.state??'unavailable'),last_updated:typeof val.last_updated==='string'?val.last_updated:''};if(typeof val.last_reported==='string'&&val.last_reported)filtered[key].last_reported=val.last_reported;}}
@@ -1810,7 +1810,7 @@ async function v5201PlanLaden(parsed){
   if(plan.smart&&typeof plan.smart==='object')clean.smart={enabled:plan.smart.enabled!==false,mode:plan.smart.mode==='flex'?'flex':'fixed'};
   clean.dishes=plan.dishes.map(x=>makeDish({name:String(x.name??'Gerecht').slice(0,150),kamado:x.kamado==='small'?'small':'large',cook:minutes(x.cook),rest:minutes(x.rest),core:String(x.core??'').slice(0,8),grill:n(x.grill),mode:x.mode==='manual'?'manual':'auto',fixedStart:String(x.fixedStart??'17:30').slice(0,5),notes:String(x.notes??'').slice(0,500),category:CATEGORIES[x.category]?x.category:categoryGuess(x.name),method:METHODS[x.method]?x.method:methodGuess(x.name),grate:GRATES[x.grate]?x.grate:grateGuess(x.name,x.method),grate2:GRATES[x.grate2]?x.grate2:'cast',phase2Temp:n(x.phase2Temp,180),phase2Minutes:minutes(x.phase2Minutes??6),transitionMins:minutes(x.transitionMins??0),recipeSteps:Array.isArray(x.recipeSteps)?x.recipeSteps.slice(0,30):[],prepTasks:v46PrepClean(x.prepTasks),photo:validV45Photo(x.photo)?x.photo:'',serveSlot:['starter','main','dessert'].includes(x.serveSlot)?x.serveSlot:'main',v46BasePeople:Math.max(1,Math.min(50,Number(x.v46BasePeople)||4)),recipeIngredients:String(x.recipeIngredients??'').slice(0,6000),recipePrep:String(x.recipePrep??'').slice(0,6000),recipeCook:String(x.recipeCook??'').slice(0,10000),recipeRest:String(x.recipeRest??'').slice(0,4000),recipeSlice:String(x.recipeSlice??'').slice(0,4000),recipeSource:String(x.recipeSource??'').slice(0,500),meater:['pro','plus'].includes(x.meater)?x.meater:'none',phase:['waiting','cooking','resting','done'].includes(x.phase)?x.phase:'waiting',startedAt:cleanTimestamp(x.startedAt),restAt:cleanTimestamp(x.restAt),doneAt:cleanTimestamp(x.doneAt)}));
   // v5.21: de weermeting hoort bij de start van de bereiding en gaat mee in het bestand.
-  clean.dishes.forEach((d,i)=>{const w=v521Stored({startedAt:d.startedAt,weather:plan.dishes[i].weather});if(w)d.weather={from:d.startedAt,...w};});
+  clean.dishes.forEach((d,i)=>{const w=v521Reading(plan.dishes[i].weather,d.startedAt);if(w)d.weather=w;});
   clean.v46MultiServe=plan.v46MultiServe===true;clean.v46Starter=/^\d{2}:\d{2}$/.test(plan.v46Starter||'')?plan.v46Starter:'17:30';clean.v46Dessert=/^\d{2}:\d{2}$/.test(plan.v46Dessert||'')?plan.v46Dessert:'19:15';clean.v46Pantry=Array.isArray(plan.v46Pantry)?plan.v46Pantry.slice(0,120).filter(x=>x&&typeof x.name==='string'):v46PantryClean();state=clean;persist();initValuesOnly();renderAll();toast('Planning geladen');return true;
  }catch(e){v512Dialog({title:'Kan planning niet laden',text:[String(e?.message||e)],ok:'Sluiten'});}
 }
@@ -1838,57 +1838,72 @@ function reviewIdentity(item){
 }
 /* v5.21: weer bij een bereiding. Optioneel veld weather:{temp (°C), wind (km/h)} op een review in kamado-reviews-v1; oude reviews hebben
    het niet. Het komt alleen van de Home Assistant-kaart, wordt alleen getoond en telt niet mee in tijden of verwachtingen.
-   De meting wordt tijdens de bereiding bewaard: optioneel veld weather:{from (= startedAt), temp, wind} op het gerecht
-   (kamado-bereidingsplanner-v1). Afronden en beoordelen gebruiken alleen die meting, nooit het weer van het moment van opslaan. */
-var v521Weather=null;
+   De meting wordt tijdens de bereiding bewaard: optioneel veld weather:{from (= startedAt), temp, tempAt, wind, windAt} op het gerecht
+   (kamado-bereidingsplanner-v1); tempAt en windAt zijn de meettijden. Afronden en beoordelen gebruiken alleen die meting, nooit het weer
+   van het moment van opslaan. Andere apparaten krijgen de metingen via een eigen document in Home Assistant (bbq_planner_weather_v1),
+   los van de planning: een weermeting kan een planning dus nooit overschrijven. Regel op elk apparaat: de vroegste meting telt. */
+var v521Weather=null,v521Shared=null;
 function v521Clean(raw){
  const num=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max?Math.round(v*10)/10:null;
  const temp=num(raw?.temp,-60,60),wind=num(raw?.wind,0,300);
  return temp===null&&wind===null?null:{temp,wind};
 }
-function v521Stored(d){const from=cleanTimestamp(d&&d.startedAt);return from&&d.weather&&d.weather.from===from?v521Clean(d.weather):null;}
-/* Vult alleen aan wat nog ontbreekt (temperatuur en wind los van elkaar); een eerder gemeten waarde blijft staan. null = niets nieuws. */
-function v521Fill(have,extra){
- const a=v521Clean(have),b=v521Clean(extra);if(!b)return null;
- const next={temp:a?.temp??b.temp,wind:a?.wind??b.wind};
- return a&&next.temp===a.temp&&next.wind===a.wind?null:next;
+/* Eén opgeslagen of ontvangen meting die bij deze start hoort; een waarde zonder geldige meettijd telt niet. */
+function v521Reading(raw,from){
+ if(!from||!raw||typeof raw!=='object'||raw.from!==from)return null;
+ const c=v521Clean(raw),at=(v,t)=>v!=null&&typeof t==='number'&&Number.isFinite(t)&&t>=from-300000?t:null;
+ const tempAt=at(c?.temp,raw.tempAt),windAt=at(c?.wind,raw.windAt);
+ return tempAt===null&&windAt===null?null:{from,temp:tempAt===null?null:c.temp,tempAt,wind:windAt===null?null:c.wind,windAt};
 }
-/* Eerste meting per start (en per waarde), alleen zolang het gerecht op de BBQ ligt. De grens (2x de bereidingstijd + 2 uur) voorkomt dat een vergeten
-   "van de BBQ" de volgende ochtend alsnog een meting oplevert. Niet tijdens het overnemen van een ander apparaat. */
+/* Per waarde (temperatuur, wind) de vroegste meting. */
+function v521Merge(a,b){
+ if(!a||!b)return a||b;
+ const t=b.tempAt!==null&&(a.tempAt===null||b.tempAt<a.tempAt)?b:a,w=b.windAt!==null&&(a.windAt===null||b.windAt<a.windAt)?b:a;
+ return {from:a.from,temp:t.temp,tempAt:t.tempAt,wind:w.wind,windAt:w.windAt};
+}
+function v521Same(a,b){return !!a&&!!b&&a.tempAt===b.tempAt&&a.windAt===b.windAt;}
+function v521Own(d){return v521Reading(d.weather,cleanTimestamp(d.startedAt));}
+/* De meting die telt: van tijdens de bereiding. Wat een ander apparaat nog mat toen het gerecht al van de BBQ was, vervalt. */
+function v521Stored(d){
+ const r=v521Own(d);if(!r)return null;
+ const end=Math.min(cleanTimestamp(d.restAt)??Infinity,cleanTimestamp(d.doneAt)??Infinity),ok=t=>t!==null&&t<=end;
+ return v521Clean({temp:ok(r.tempAt)?r.temp:null,wind:ok(r.windAt)?r.wind:null});
+}
+function v521Put(d,reading){
+ const own=v521Own(d),next=v521Merge(own,reading);
+ if(!next||v521Same(own,next))return false;
+ d.weather=next;return true;
+}
+/* Eerste meting per start (temperatuur en wind los van elkaar), alleen zolang het gerecht op de BBQ ligt. De grens (2x de bereidingstijd
+   + 2 uur) voorkomt dat een vergeten "van de BBQ" de volgende ochtend alsnog een meting oplevert. Niet tijdens het overnemen van een
+   ander apparaat. */
 function v521Capture(){
  const w=v521Clean(v521Weather);
  if(!w||(v518Ready&&(v518Applying||v518Pending)))return false;
- let changed=false;
+ const now=Date.now();let changed=false;
  for(const d of state.dishes){
   const from=cleanTimestamp(d.startedAt);
-  if(d.phase!=='cooking'||!from)continue;
-  const next=v521Fill(v521Stored(d),w);if(!next)continue;
-  const age=Date.now()-from;
-  if(age<-300000||age>(2*(Number(d.cook)||0)+120)*60000)continue;
-  d.weather={from,...next};changed=true;
+  if(d.phase!=='cooking'||!from||now-from<-300000||now-from>(2*(Number(d.cook)||0)+120)*60000)continue;
+  if(v521Put(d,{from,temp:w.temp,tempAt:w.temp===null?null:now,wind:w.wind,windAt:w.wind===null?null:now}))changed=true;
  }
  return changed;
 }
-/* Bij een nieuwe meting zonder handeling van de gebruiker: wel bewaren, maar dit apparaat niet als nieuwste versie melden (v518SyncSoon).
-   De planning van dit apparaat gaat dus niet mee; alleen de meting gaat naar de gedeelde bereiding (v521Share). */
-var v521Quiet=false;
-function v521Keep(){
- if(!v521Capture())return;
- v521Quiet=true;try{persist();}finally{v521Quiet=false;}
+/* Metingen van andere apparaten overnemen, zelf meten en delen wat daar nog ontbreekt. Raakt alleen het weerveld; de planning telt
+   daardoor niet als gewijzigd (v518Plan laat het weer weg). */
+function v521Sync(){
+ let changed=false;
+ if(!(v518Ready&&v518Meta.off))for(const r of v521Shared||[]){const d=state.dishes.find(x=>x.id===r?.id),own=d&&v521Reading(r,cleanTimestamp(d.startedAt));if(own&&v521Put(d,own))changed=true;}
+ if(v521Capture())changed=true;
+ if(changed)persist();
  v521Share();
 }
-/* Stuur alleen de metingen naar Home Assistant; de kaart vult ze in de daar bewaarde bereiding aan (zelfde gerecht, zelfde start, alleen
-   waarden die daar nog ontbreken), zodat nieuwere wijzigingen van andere apparaten blijven staan. shared = de zojuist ontvangen gedeelde planning:
-   dan alleen wat daar nog ontbreekt (bijvoorbeeld gemeten voordat de verbinding er was). */
-function v521Share(shared){
- if(!v518Ready||!v518Connected||v518Meta.off||!v518Framed())return;
- const weather=state.dishes.filter(d=>{
-  if(!v521Stored(d))return false;
-  if(!shared)return true;
-  const other=shared.dishes.find(x=>x&&x.id===d.id&&x.startedAt===d.startedAt);
-  return !!other&&!!v521Fill(v521Stored(other),v521Stored(d));
- }).map(d=>({id:d.id,...d.weather}));
- if(weather.length)window.parent.postMessage({__bbq:'bbq-session-write-v1',weather},location.origin);
+function v521Share(){
+ if(!v518Ready||!v521Shared||v518Meta.off||!v518Framed())return;
+ const readings=state.dishes.filter(v521Stored).map(d=>({id:d.id,...v521Own(d)})).filter(r=>{
+  const other=v521Reading(v521Shared.find(x=>x?.id===r.id&&x.from===r.from),r.from);
+  return !other||!v521Same(other,v521Merge(other,r));
+ });
+ if(readings.length)window.parent.postMessage({__bbq:'bbq-weather-write-v1',readings},location.origin);
 }
 function v521Field(d){const w=v521Stored(d);return w?{weather:w}:{};}
 function v521Text(w){
@@ -3607,9 +3622,10 @@ function v518NewDevice(){
  return [...a].map(x=>x.toString(36).padStart(2,'0')).join('').slice(0,20);
 }
 function v518Framed(){return window.parent!==window&&location.protocol!=='file:'}
-function v518Plan(){
+function v518Plan(withWeather){
  const copy=JSON.parse(JSON.stringify(state));
  for(const f of V518_DEVICE_FIELDS)delete copy[f];
+ if(!withWeather)for(const d of copy.dishes||[])delete d.weather; // v5.21: het weer gaat los van de planning (v521Share)
  return copy;
 }
 function v518Session(){return v518SessionApi?v518SessionApi.get():null}
@@ -3627,8 +3643,7 @@ function v518RenderUi(){
 }
 /* Aangeroepen na iedere persist() en iedere wijziging van de sessiestap. Alleen een echte inhoudswijziging telt. */
 function v518SyncSoon(){
- if(v521Quiet){if(v518Ready)v518LastSig=v518Sig();return;}
- if(v521Capture()){persist();return;} // meting bij de wijziging bewaren; persist komt hier direct weer terug
+ if(v521Capture()){persist();v521Share();return;} // meting bij de wijziging bewaren; persist komt hier direct weer terug
  if(!v518Ready||v518Applying||v518Meta.off||!v518Framed())return; // openbare website: geen synchronisatie en geen extra opslag
  const sig=v518Sig();if(sig===v518LastSig)return;
  v518LastSig=sig;
@@ -3654,21 +3669,21 @@ function v518Apply(doc,quiet){
  v518Pending=null;
  const sigBefore=v518Sig();
  // Eerste keer samen: bewaar eenmalig de eigen planning van dit apparaat (terug te zetten via de knop hieronder).
- if(!v518Meta.updatedAt&&!v518Meta.before&&Array.isArray(state.dishes)&&state.dishes.length&&JSON.stringify(v518Plan())!==JSON.stringify(doc.plan))v518Meta.before={at:Date.now(),plan:v518Plan()};
+ if(!v518Meta.updatedAt&&!v518Meta.before&&Array.isArray(state.dishes)&&state.dishes.length&&JSON.stringify(v518Plan())!==JSON.stringify(doc.plan))v518Meta.before={at:Date.now(),plan:v518Plan(true)};
  const keep={};for(const f of V518_DEVICE_FIELDS)if(f in state)keep[f]=state[f];
  v518Applying=true;
- const measured=new Map((state.dishes||[]).filter(v521Stored).map(d=>[d.id,d.weather]));
+ const measured=new Map((state.dishes||[]).map(d=>[d.id,v521Own(d)]));
  try{
   for(const k of Object.keys(state))delete state[k];
   Object.assign(state,JSON.parse(JSON.stringify(doc.plan)),keep);
   if(!state.equipment||typeof state.equipment!=='object')state.equipment={large:[],small:[]};
-  for(const d of state.dishes){if(!Array.isArray(d.recipeSteps))d.recipeSteps=[];d.prepTasks=v46PrepClean(d.prepTasks);const w=measured.get(d.id),next=w&&w.from===d.startedAt?v521Fill(v521Stored(d),w):null;if(next)d.weather={from:w.from,...next};}
+  for(const d of state.dishes){if(!Array.isArray(d.recipeSteps))d.recipeSteps=[];d.prepTasks=v46PrepClean(d.prepTasks);const w=measured.get(d.id);if(w&&w.from===d.startedAt)v521Put(d,w);}
   persist();
   if(doc.session&&v518SessionApi)v518SessionApi.apply(doc.session);
   initValuesOnly();renderAll();
  }finally{v518Applying=false;}
  v518Meta.updatedAt=doc.updatedAt;v518LastSig=v518Sig();v518Store();v518RenderUi();
- v521Keep();
+ v521Sync();
  v518Status('✓ Zelfde bereiding als je andere apparaten · bijgewerkt om '+fmt(Date.now())+'.',true);
  if(!quiet&&v518LastSig!==sigBefore)toast('Bereiding bijgewerkt vanaf een ander apparaat');
 }
@@ -3677,7 +3692,6 @@ function v518Receive(doc){
  if(v518Meta.off||!v518Framed()){v518RenderUi();return;}
  const valid=doc&&typeof doc==='object'&&doc.version===1&&Number.isFinite(doc.updatedAt)&&doc.plan&&Array.isArray(doc.plan.dishes);
  if(!valid){v518Publish();return;} // nog niets in Home Assistant: dit apparaat begint
- v521Share(doc.plan);
  if(doc.updatedAt===v518Meta.updatedAt&&(doc.device===v518Meta.device||doc.device<v518Meta.device||v518Stable([doc.plan,doc.session])===v518LastSig)){v518Pending=null;v518Status('✓ Zelfde bereiding als je andere apparaten · via dit Home Assistant-account.',true);return;}
  if(doc.updatedAt>v518Meta.updatedAt||(doc.updatedAt===v518Meta.updatedAt&&doc.device>v518Meta.device)){v518Apply(doc,!v518Meta.updatedAt);return;}
  v518Publish(); // dit apparaat heeft een nieuwere versie
@@ -3708,6 +3722,7 @@ function v518Init(){
  window.addEventListener('message',event=>{
   if(event.origin!==location.origin||event.source!==window.parent||!event.data)return;
   if(event.data.__bbq==='bbq-session-snapshot-v1')v518Receive(event.data.doc);
+  if(event.data.__bbq==='bbq-weather-snapshot-v1'&&Array.isArray(event.data.readings)){v521Shared=event.data.readings;v521Sync();}
   if(event.data.__bbq==='bbq-session-error-v1'&&!v518Meta.off)v518Status('Bereiding synchroniseren lukt nu niet: '+String(event.data.error||'onbekend').slice(0,130)+'. Dit apparaat werkt gewoon door.',false);
  });
  if(v518Framed()&&!v518Meta.off)window.parent.postMessage({__bbq:'bbq-session-request-v1'},location.origin);

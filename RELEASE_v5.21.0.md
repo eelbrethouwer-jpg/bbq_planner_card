@@ -7,6 +7,7 @@ Publicatie wacht op akkoord van de eigenaar.
 - Je ziet het weer terug bij **Vorige bereidingen** en bij de eerdere reviews van een gerecht.
 - Bron is een `weather.*`-entiteit van Home Assistant. Kiezen kan met de kaartoptie `weather_entity`; zonder die optie neemt de kaart de weerentiteit van thuis, anders de eerste met een waarde.
 - Het is de eerste meting terwijl het gerecht op de BBQ ligt en de app open is, niet het gemiddelde. Later afronden of beoordelen gebruikt die meting, ook na een bereiding van meer dan 24 uur. Is er tijdens de bereiding niets gemeten, dan blijft het weer leeg.
+- Andere apparaten met hetzelfde Home Assistant-account krijgen de meting via een eigen document (`bbq_planner_weather_v1`), los van de planning. De vroegste meting telt; een meting van na de bereiding vervalt.
 - Geen weerentiteit, of de openbare website: het weer blijft leeg.
 - Schattingen en tijden zijn niet veranderd. De kaart leest alleen; er gaat niets nieuws naar apparaten.
 

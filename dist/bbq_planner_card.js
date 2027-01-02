@@ -105,6 +105,23 @@
      a write that is older than what HA already holds is not stored: the newer document is sent back instead.
      Per-device settings (notifications) are never part of the document; the iframe leaves them out. */
   const SESSION_DOC='bbq_planner_session_v1';
+  /* v5.21: first weather reading per preparation: {id,from (start),temp,tempAt,wind,windAt}; the earliest measurement of each value wins. */
+  const WEATHER_DOC='bbq_planner_weather_v1';
+  function mergeReadings(stored,incoming){
+    const map=new Map();
+    for(const raw of [...(Array.isArray(stored)?stored.slice(0,60):[]),...(Array.isArray(incoming)?incoming.slice(0,60):[])]){
+      const c=cleanWeather(raw);
+      if(!c||typeof raw.id!=='string'||!raw.id||raw.id.length>80||!Number.isFinite(raw.from))continue;
+      const at=(v,t)=>v!==null&&typeof t==='number'&&Number.isFinite(t)&&t>=raw.from-300000?t:null;
+      const tempAt=at(c.temp,raw.tempAt),windAt=at(c.wind,raw.windAt);
+      if(tempAt===null&&windAt===null)continue;
+      const key=raw.id+'|'+raw.from,next=map.get(key)||{id:raw.id,from:raw.from,temp:null,tempAt:null,wind:null,windAt:null};
+      if(tempAt!==null&&(next.tempAt===null||tempAt<next.tempAt))Object.assign(next,{temp:c.temp,tempAt});
+      if(windAt!==null&&(next.windAt===null||windAt<next.windAt))Object.assign(next,{wind:c.wind,windAt});
+      map.set(key,next);
+    }
+    return [...map.values()].sort((a,b)=>a.from-b.from||(a.id<b.id?-1:1)).slice(-60);
+  }
   const SESSION_STAGES=['select','setup','prep','live','finished'];
   function cleanSession(raw){
     if(!raw||typeof raw!=='object'||Array.isArray(raw)||raw.version!==1)return null;
@@ -449,7 +466,7 @@
       if(!this.isConnected||!connection||this._sessionConn===connection)return;
       this._stopSessionSubscription();
       this._sessionConn=connection;
-      if(typeof connection.subscribeMessage!=='function'){this._loadSession();return;}
+      if(typeof connection.subscribeMessage!=='function'){this._loadSession();this._loadWeather();return;}
       connection.subscribeMessage(
         response=>this._sendSession(cleanSession(response?.value)),
         {type:'frontend/subscribe_user_data',key:SESSION_DOC}
@@ -457,9 +474,14 @@
         if(this._sessionConn!==connection||!this.isConnected){unsub();return;}
         this._sessionUnsub=unsub;
       }).catch(e=>this._sendSessionError(e));
+      connection.subscribeMessage(response=>this._sendWeather(response?.value),{type:'frontend/subscribe_user_data',key:WEATHER_DOC}).then(unsub=>{
+        if(this._sessionConn!==connection||!this.isConnected){unsub();return;}
+        this._weatherUnsub=unsub;
+      }).catch(()=>{/* optional data */});
     }
     _stopSessionSubscription(){
       if(this._sessionUnsub){this._sessionUnsub();this._sessionUnsub=null;}
+      if(this._weatherUnsub){this._weatherUnsub();this._weatherUnsub=null;}
       this._sessionConn=null;
     }
     _saveSession(raw){
@@ -476,31 +498,26 @@
         this._sendSession(doc);
       }).catch(e=>this._sendSessionError(e));
     }
-    /* v5.21: add a first weather reading to the stored preparation without replacing that device's newer plan. Only a dish with
-       the same id and start gets one, and only the values (temperature, wind) it does not have yet. updatedAt moves 1 ms so other devices take it over, while any real
-       change made after the stored version still wins. */
-    _saveSessionWeather(readings){
+    /* v5.21: weather readings of the running preparations in their own document (see WEATHER_DOC), so storing a reading can never
+       overwrite a plan. When two devices write at the same moment, the one that lost sees that in the next snapshot and sends again. */
+    _sendWeather(value){
+      if(this._iframe?.contentWindow)this._iframe.contentWindow.postMessage({__bbq:'bbq-weather-snapshot-v1',readings:mergeReadings(value?.readings,[])},location.origin);
+    }
+    async _loadWeather(){
+      const connection=this._hass?.connection;
+      if(!connection?.sendMessagePromise)return;
+      try{this._sendWeather((await connection.sendMessagePromise({type:'frontend/get_user_data',key:WEATHER_DOC}))?.value);}
+      catch(e){/* optional data: the preparation itself works without it */}
+    }
+    _saveWeather(readings){
       this._sessionQueue=this._sessionQueue.catch(()=>{}).then(async()=>{
         const connection=this._hass?.connection;
-        if(!connection?.sendMessagePromise)throw Error('Home Assistant niet beschikbaar');
-        const doc=cleanSession((await connection.sendMessagePromise({type:'frontend/get_user_data',key:SESSION_DOC}))?.value);
-        if(!doc)return;
-        let changed=false;
-        const dishes=doc.plan.dishes.map(dish=>{
-          const reading=readings.slice(0,60).find(r=>r&&r.id===dish?.id&&r.from===dish?.startedAt);
-          const weather=reading&&cleanWeather(reading);
-          if(!weather||!Number.isFinite(reading.from))return dish;
-          const have=dish.weather?.from===dish.startedAt?cleanWeather(dish.weather):null;
-          const next={temp:have?.temp??weather.temp,wind:have?.wind??weather.wind};
-          if(have&&next.temp===have.temp&&next.wind===have.wind)return dish;
-          changed=true;
-          return {...dish,weather:{from:reading.from,...next}};
-        });
-        if(!changed)return;
-        const next={...doc,updatedAt:doc.updatedAt+1,plan:{...doc.plan,dishes}};
-        await connection.sendMessagePromise({type:'frontend/set_user_data',key:SESSION_DOC,value:next});
-        this._sendSession(next);
-      }).catch(e=>this._sendSessionError(e));
+        if(!connection?.sendMessagePromise)return;
+        const stored=mergeReadings((await connection.sendMessagePromise({type:'frontend/get_user_data',key:WEATHER_DOC}))?.value?.readings,[]);
+        const value={version:1,readings:mergeReadings(stored,readings)};
+        if(JSON.stringify(value.readings)!==JSON.stringify(stored))await connection.sendMessagePromise({type:'frontend/set_user_data',key:WEATHER_DOC,value});
+        this._sendWeather(value);
+      }).catch(()=>{/* the iframe offers the reading again with the next sensor update */});
     }
     async _sendNotification(payload){
       const service=String(payload.service||'').trim();
@@ -525,14 +542,14 @@
     }
     _onMsg(event){
       if(event.origin!==location.origin||event.source!==this._iframe?.contentWindow||!event.data)return;
-      if(event.data.__bbq==='bbq-child-ready-v1'){this._lastPayload='';this._lastTargets='';this._send();this._sendTargets();this._loadCookbook();this._loadReviews();this._loadSession();this._historyWanted=true;this._loadHistory();}
+      if(event.data.__bbq==='bbq-child-ready-v1'){this._lastPayload='';this._lastTargets='';this._send();this._sendTargets();this._loadCookbook();this._loadReviews();this._loadSession();this._loadWeather();this._historyWanted=true;this._loadHistory();}
       if(event.data.__bbq==='bbq-library-request-v1')this._loadCookbook();
       if(event.data.__bbq==='bbq-library-write-v1'&&event.data.library&&typeof event.data.library==='object')this._saveCookbook(event.data.library);
       if(event.data.__bbq==='bbq-reviews-request-v1')this._loadReviews();
       if(event.data.__bbq==='bbq-reviews-write-v1'&&event.data.reviews&&typeof event.data.reviews==='object')this._saveReviews(event.data.reviews);
-      if(event.data.__bbq==='bbq-session-request-v1')this._loadSession();
+      if(event.data.__bbq==='bbq-session-request-v1'){this._loadSession();this._loadWeather();}
       if(event.data.__bbq==='bbq-session-write-v1'&&event.data.doc&&typeof event.data.doc==='object')this._saveSession(event.data.doc);
-      if(event.data.__bbq==='bbq-session-write-v1'&&Array.isArray(event.data.weather))this._saveSessionWeather(event.data.weather);
+      if(event.data.__bbq==='bbq-weather-write-v1'&&Array.isArray(event.data.readings))this._saveWeather(event.data.readings);
       if(event.data.__bbq==='bbq-notify-request-v1')this._sendNotification(event.data);
       if(event.data.__bbq==='bbq-child-height-v1'){
         const h=Number(event.data.height);

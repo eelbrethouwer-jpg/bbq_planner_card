@@ -477,7 +477,7 @@
       }).catch(e=>this._sendSessionError(e));
     }
     /* v5.21: add a first weather reading to the stored preparation without replacing that device's newer plan. Only a dish with
-       the same id and start that has no reading yet gets one. updatedAt moves 1 ms so other devices take it over, while any real
+       the same id and start gets one, and only the values (temperature, wind) it does not have yet. updatedAt moves 1 ms so other devices take it over, while any real
        change made after the stored version still wins. */
     _saveSessionWeather(readings){
       this._sessionQueue=this._sessionQueue.catch(()=>{}).then(async()=>{
@@ -489,9 +489,12 @@
         const dishes=doc.plan.dishes.map(dish=>{
           const reading=readings.slice(0,60).find(r=>r&&r.id===dish?.id&&r.from===dish?.startedAt);
           const weather=reading&&cleanWeather(reading);
-          if(!weather||!Number.isFinite(reading.from)||(dish.weather?.from===dish.startedAt&&cleanWeather(dish.weather)))return dish;
+          if(!weather||!Number.isFinite(reading.from))return dish;
+          const have=dish.weather?.from===dish.startedAt?cleanWeather(dish.weather):null;
+          const next={temp:have?.temp??weather.temp,wind:have?.wind??weather.wind};
+          if(have&&next.temp===have.temp&&next.wind===have.wind)return dish;
           changed=true;
-          return {...dish,weather:{from:reading.from,...weather}};
+          return {...dish,weather:{from:reading.from,...next}};
         });
         if(!changed)return;
         const next={...doc,updatedAt:doc.updatedAt+1,plan:{...doc.plan,dishes}};

@@ -1809,6 +1809,8 @@ async function v5201PlanLaden(parsed){
   clean.equipment={large:Array.isArray(plan.equipment?.large)?plan.equipment.large.filter(g=>GRATES[g]||g==='deflector'):[],small:Array.isArray(plan.equipment?.small)?plan.equipment.small.filter(g=>GRATES[g]||g==='deflector'):[]};
   if(plan.smart&&typeof plan.smart==='object')clean.smart={enabled:plan.smart.enabled!==false,mode:plan.smart.mode==='flex'?'flex':'fixed'};
   clean.dishes=plan.dishes.map(x=>makeDish({name:String(x.name??'Gerecht').slice(0,150),kamado:x.kamado==='small'?'small':'large',cook:minutes(x.cook),rest:minutes(x.rest),core:String(x.core??'').slice(0,8),grill:n(x.grill),mode:x.mode==='manual'?'manual':'auto',fixedStart:String(x.fixedStart??'17:30').slice(0,5),notes:String(x.notes??'').slice(0,500),category:CATEGORIES[x.category]?x.category:categoryGuess(x.name),method:METHODS[x.method]?x.method:methodGuess(x.name),grate:GRATES[x.grate]?x.grate:grateGuess(x.name,x.method),grate2:GRATES[x.grate2]?x.grate2:'cast',phase2Temp:n(x.phase2Temp,180),phase2Minutes:minutes(x.phase2Minutes??6),transitionMins:minutes(x.transitionMins??0),recipeSteps:Array.isArray(x.recipeSteps)?x.recipeSteps.slice(0,30):[],prepTasks:v46PrepClean(x.prepTasks),photo:validV45Photo(x.photo)?x.photo:'',serveSlot:['starter','main','dessert'].includes(x.serveSlot)?x.serveSlot:'main',v46BasePeople:Math.max(1,Math.min(50,Number(x.v46BasePeople)||4)),recipeIngredients:String(x.recipeIngredients??'').slice(0,6000),recipePrep:String(x.recipePrep??'').slice(0,6000),recipeCook:String(x.recipeCook??'').slice(0,10000),recipeRest:String(x.recipeRest??'').slice(0,4000),recipeSlice:String(x.recipeSlice??'').slice(0,4000),recipeSource:String(x.recipeSource??'').slice(0,500),meater:['pro','plus'].includes(x.meater)?x.meater:'none',phase:['waiting','cooking','resting','done'].includes(x.phase)?x.phase:'waiting',startedAt:cleanTimestamp(x.startedAt),restAt:cleanTimestamp(x.restAt),doneAt:cleanTimestamp(x.doneAt)}));
+  // v5.21: de weermeting hoort bij de start van de bereiding en gaat mee in het bestand.
+  clean.dishes.forEach((d,i)=>{const w=v521Stored({startedAt:d.startedAt,weather:plan.dishes[i].weather});if(w)d.weather={from:d.startedAt,...w};});
   clean.v46MultiServe=plan.v46MultiServe===true;clean.v46Starter=/^\d{2}:\d{2}$/.test(plan.v46Starter||'')?plan.v46Starter:'17:30';clean.v46Dessert=/^\d{2}:\d{2}$/.test(plan.v46Dessert||'')?plan.v46Dessert:'19:15';clean.v46Pantry=Array.isArray(plan.v46Pantry)?plan.v46Pantry.slice(0,120).filter(x=>x&&typeof x.name==='string'):v46PantryClean();state=clean;persist();initValuesOnly();renderAll();toast('Planning geladen');return true;
  }catch(e){v512Dialog({title:'Kan planning niet laden',text:[String(e?.message||e)],ok:'Sluiten'});}
 }
@@ -1845,7 +1847,13 @@ function v521Clean(raw){
  return temp===null&&wind===null?null:{temp,wind};
 }
 function v521Stored(d){const from=cleanTimestamp(d&&d.startedAt);return from&&d.weather&&d.weather.from===from?v521Clean(d.weather):null;}
-/* Eerste meting per start, alleen zolang het gerecht op de BBQ ligt. De grens (2x de bereidingstijd + 2 uur) voorkomt dat een vergeten
+/* Vult alleen aan wat nog ontbreekt (temperatuur en wind los van elkaar); een eerder gemeten waarde blijft staan. null = niets nieuws. */
+function v521Fill(have,extra){
+ const a=v521Clean(have),b=v521Clean(extra);if(!b)return null;
+ const next={temp:a?.temp??b.temp,wind:a?.wind??b.wind};
+ return a&&next.temp===a.temp&&next.wind===a.wind?null:next;
+}
+/* Eerste meting per start (en per waarde), alleen zolang het gerecht op de BBQ ligt. De grens (2x de bereidingstijd + 2 uur) voorkomt dat een vergeten
    "van de BBQ" de volgende ochtend alsnog een meting oplevert. Niet tijdens het overnemen van een ander apparaat. */
 function v521Capture(){
  const w=v521Clean(v521Weather);
@@ -1853,10 +1861,11 @@ function v521Capture(){
  let changed=false;
  for(const d of state.dishes){
   const from=cleanTimestamp(d.startedAt);
-  if(d.phase!=='cooking'||!from||v521Stored(d))continue;
+  if(d.phase!=='cooking'||!from)continue;
+  const next=v521Fill(v521Stored(d),w);if(!next)continue;
   const age=Date.now()-from;
   if(age<-300000||age>(2*(Number(d.cook)||0)+120)*60000)continue;
-  d.weather={from,...w};changed=true;
+  d.weather={from,...next};changed=true;
  }
  return changed;
 }
@@ -1868,8 +1877,8 @@ function v521Keep(){
  v521Quiet=true;try{persist();}finally{v521Quiet=false;}
  v521Share();
 }
-/* Stuur alleen de metingen naar Home Assistant; de kaart vult ze in de daar bewaarde bereiding aan (zelfde gerecht, zelfde start, nog
-   zonder meting), zodat nieuwere wijzigingen van andere apparaten blijven staan. shared = de zojuist ontvangen gedeelde planning:
+/* Stuur alleen de metingen naar Home Assistant; de kaart vult ze in de daar bewaarde bereiding aan (zelfde gerecht, zelfde start, alleen
+   waarden die daar nog ontbreken), zodat nieuwere wijzigingen van andere apparaten blijven staan. shared = de zojuist ontvangen gedeelde planning:
    dan alleen wat daar nog ontbreekt (bijvoorbeeld gemeten voordat de verbinding er was). */
 function v521Share(shared){
  if(!v518Ready||!v518Connected||v518Meta.off||!v518Framed())return;
@@ -1877,7 +1886,7 @@ function v521Share(shared){
   if(!v521Stored(d))return false;
   if(!shared)return true;
   const other=shared.dishes.find(x=>x&&x.id===d.id&&x.startedAt===d.startedAt);
-  return !!other&&!v521Stored(other);
+  return !!other&&!!v521Fill(v521Stored(other),v521Stored(d));
  }).map(d=>({id:d.id,...d.weather}));
  if(weather.length)window.parent.postMessage({__bbq:'bbq-session-write-v1',weather},location.origin);
 }
@@ -3653,7 +3662,7 @@ function v518Apply(doc,quiet){
   for(const k of Object.keys(state))delete state[k];
   Object.assign(state,JSON.parse(JSON.stringify(doc.plan)),keep);
   if(!state.equipment||typeof state.equipment!=='object')state.equipment={large:[],small:[]};
-  for(const d of state.dishes){if(!Array.isArray(d.recipeSteps))d.recipeSteps=[];d.prepTasks=v46PrepClean(d.prepTasks);const w=measured.get(d.id);if(w&&!v521Stored(d)&&w.from===d.startedAt)d.weather=w;}
+  for(const d of state.dishes){if(!Array.isArray(d.recipeSteps))d.recipeSteps=[];d.prepTasks=v46PrepClean(d.prepTasks);const w=measured.get(d.id),next=w&&w.from===d.startedAt?v521Fill(v521Stored(d),w):null;if(next)d.weather={from:w.from,...next};}
   persist();
   if(doc.session&&v518SessionApi)v518SessionApi.apply(doc.session);
   initValuesOnly();renderAll();

@@ -5,6 +5,7 @@
    bereiding van 25 uur, lokaal en in het HA-document; de historie toont het; zonder meting tijdens de bereiding blijft het veld weg; oude reviews blijven gelijk; de kaart schrijft niets naar
    apparaten; een review zonder weer uit een ouder apparaat wist het bewaarde weer niet; een later ontvangen eerste meting komt zonder handeling
    in de gedeelde sessie (nieuwere wijzigingen van een ander apparaat blijven) en gaat mee bij afronden op dat andere apparaat.
+   Ook: een opgeslagen en opnieuw geladen planning houdt de meting, en temperatuur en wind worden los van elkaar aangevuld.
    De bereiding heeft een handmatig ingevoerde eindkern (zonder eindkern maakt de bestaande HA-sync er 0 van; dat is niet van v5.21). */
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -146,6 +147,64 @@ async function laterMeasurement(browser,name){
   await C.context.close();
 }
 
+// Plan opslaan en later (tijdens het rusten) weer laden: de meting gaat mee, maar alleen als die bij deze start hoort.
+async function exportImport(browser,name){
+  const ha=new Map(),plan=cookingPlan(),measured={from:START,temp:4.2,wind:18};
+  Object.assign(plan.dishes[0],{phase:'resting',restAt:START+65*60000,weather:measured});
+  const A=await device(browser,ha,{states:{},plan});
+  const [download]=await Promise.all([A.page.waitForEvent('download'),A.planner.evaluate(()=>document.querySelector('#json-export').click())]);
+  const file=JSON.parse(await readFile(await download.path(),'utf8'));
+  assert.deepEqual(file.plan.dishes[0].weather,measured,name+': meting staat in het bestand');
+  const load=async content=>{
+    const before=await A.planner.evaluate(()=>JSON.parse(localStorage.getItem('kamado-bereidingsplanner-v1')).dishes[0].id);
+    await A.frame.locator('#json-file').setInputFiles({name:'plan.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(content))});
+    await A.frame.getByRole('button',{name:'Ja, planning laden'}).click();
+    // Een geladen gerecht krijgt een nieuw id: wacht daarop.
+    await A.planner.waitForFunction(id=>JSON.parse(localStorage.getItem('kamado-bereidingsplanner-v1')).dishes[0]?.id!==id,before,{polling:100});
+    return A.planner.evaluate(()=>JSON.parse(localStorage.getItem('kamado-bereidingsplanner-v1')).dishes[0]);
+  };
+  assert.deepEqual((await load(file)).weather,measured,name+': meting blijft na opnieuw laden');
+  for(const wrong of [{from:START-3600000,temp:7,wind:12},{from:START,temp:'warm',wind:-1},'x',null]){
+    const bad=JSON.parse(JSON.stringify(file));bad.plan.dishes[0].weather=wrong;
+    assert.ok(!('weather' in await load(bad)),name+': ongeldige meting of andere start vervalt: '+JSON.stringify(wrong));
+  }
+  await load(file);
+  for(const a of ['finish','finish-confirm']){await A.frame.locator('#v5-root [data-v5-act="'+a+'"]').first().click();await A.page.waitForTimeout(150);}
+  await until(()=>ha.has('bbq_planner_reviews_v1')&&JSON.parse(ha.get('bbq_planner_reviews_v1')).reviews.length,name+': afronden na laden');
+  assert.deepEqual(JSON.parse(ha.get('bbq_planner_reviews_v1')).reviews[0].weather,{temp:4.2,wind:18},name+': afronden na laden houdt de meting');
+  assert.deepEqual(A.errors,[],name+': export en import: geen fouten');
+  await A.context.close();
+}
+
+// De weerentiteit levert eerst alleen temperatuur; wind komt later. Elke waarde houdt zijn eerste meting.
+async function partialMeasurement(browser,name){
+  const ha=new Map(),TEMP=weather({temperature:4.2,temperature_unit:'°C'}),BOTH=weather({temperature:9,temperature_unit:'°C',wind_speed:18,wind_speed_unit:'km/h'}),
+    LATER=weather({temperature:-3,temperature_unit:'°C',wind_speed:2,wind_speed_unit:'km/h'}),full={from:START,temp:4.2,wind:18};
+  const A=await device(browser,ha,{states:{'weather.forecast_home':TEMP},plan:cookingPlan()});
+  await until(()=>sessionDoc(ha)?.plan.dishes[0].weather,name+': eerst alleen temperatuur');
+  assert.deepEqual(sessionDoc(ha).plan.dishes[0].weather,{from:START,temp:4.2,wind:null},name+': alleen temperatuur gedeeld');
+  const local=()=>A.planner.evaluate(()=>JSON.parse(localStorage.getItem('kamado-bereidingsplanner-v1')).dishes[0].weather);
+  await A.weather({'weather.forecast_home':BOTH});
+  await until(()=>sessionDoc(ha).plan.dishes[0].weather.wind!==null,name+': wind aangevuld in de gedeelde sessie');
+  assert.deepEqual(sessionDoc(ha).plan.dishes[0].weather,full,name+': eerder gemeten temperatuur blijft');
+  assert.deepEqual(await local(),full,name+': ook op dit apparaat aangevuld');
+  const doc=sessionDoc(ha);
+  await A.weather({'weather.forecast_home':LATER});await A.page.waitForTimeout(1200);
+  assert.deepEqual(sessionDoc(ha),doc,name+': een volledige meting verandert niet meer');
+  assert.deepEqual(A.errors,[],name+': gedeeltelijke meting: geen fouten');
+  await A.context.close();
+
+  // Dit apparaat kent alleen wind, de gedeelde bereiding alleen temperatuur: samen volledig.
+  const own=cookingPlan(),shared=cookingPlan();own.dishes[0].weather={from:START,temp:null,wind:18};shared.dishes[0].weather={from:START,temp:4.2,wind:null};
+  ha.clear();ha.set(SESSION_DOC,JSON.stringify({version:1,updatedAt:Date.parse(NOW)-60000,device:'anderapparaat1',plan:shared,session:FIXTURE.session}));
+  const B=await device(browser,ha,{states:{},plan:own});
+  await until(()=>sessionDoc(ha).plan.dishes[0].weather.wind!==null,name+': metingen van twee apparaten samen');
+  assert.deepEqual(sessionDoc(ha).plan.dishes[0].weather,full,name+': temperatuur van het ene, wind van het andere apparaat');
+  assert.deepEqual(await B.planner.evaluate(()=>JSON.parse(localStorage.getItem('kamado-bereidingsplanner-v1')).dishes[0].weather),full,name+': ook lokaal samen');
+  assert.deepEqual(B.errors,[],name+': samenvoegen: geen fouten');
+  await B.context.close();
+}
+
 try{
  for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   const browser=await engine.launch({headless:true});
@@ -207,6 +266,8 @@ try{
    assert.deepEqual(s.errors,[],name+': tik op de BBQ: geen fouten');
    await s.context.close();
    await laterMeasurement(browser,name);
+   await exportImport(browser,name);
+   await partialMeasurement(browser,name);
    console.log('OK v5.21.0 weer bij de bereiding: '+name);
   }finally{await browser.close();}
  }

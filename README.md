@@ -63,6 +63,8 @@ Vanaf v5.5.1 herkent de kaart de panel-view zelf en vult ze het scherm onder de 
 
 Vanaf v5.21.0 bewaart een bereiding de buitentemperatuur en wind uit een `weather.*`-entiteit en toont die bij eerdere bereidingen. Optioneel in de kaart-YAML: `weather_entity: weather.forecast_home` om de entiteit zelf te kiezen. Zonder weerentiteit blijft het weer leeg.
 
+Vanaf v5.22.0 kun je op Live een verkeerde tik op **Op BBQ gelegd**, **Begin rusten** of **Gerecht gereed** op de gerechtkaart terugdraaien. Terug naar de BBQ houdt de starttijd en de ingevoerde kernmetingen.
+
 **Tip:** open in de Home Assistant-app **Profiel** (je naam linksonder) en kies dit dashboard bij **Dashboard** als standaard op dit apparaat. Dan opent de app direct in de planner.
 
 **Overstap vanaf handmatige versie:** voeg **niet** beide JavaScript-resources tegelijk toe. Vervang de oude `/local/BBQplanner/bbq-planner-ha-card.js`-resource door de nieuwe `/hacsfiles/...`-resource. Je bestaande kaart-YAML blijft gelijk. Maak eventueel eerst een back-up van je instellingen.

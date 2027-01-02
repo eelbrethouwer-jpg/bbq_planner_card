@@ -41,6 +41,7 @@ const SUITE = [
   'tests/v5180-sync-apparaten.mjs',
   'tests/samen-serveren.mjs',
   'tests/v5202-uitloop-doorschuiven.mjs',
+  'tests/v5210-weer.mjs',
 ];
 const DEFAULT_TIMEOUT_S = 360; // langste test duurt ~2-3 min op een CI-runner; ruim 2x marge
 const TIMEOUT_S = {};

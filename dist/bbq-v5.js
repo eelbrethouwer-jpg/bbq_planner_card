@@ -30,7 +30,7 @@ window.initBBQV5=function(b){
   const categoryIcon={rund:'🥩',varken:'🥓',gevogelte:'🍗',vis:'🐟',lam:'🍖',groenten:'🥦',vegetarisch:'🥬',dessert:'🍰',overig:'🍽️'};
   let wakeLock=null,wakePending=false,livePlan=new Map();
   // v5.5 in-memory UI state only (never stored): open probe choices on cards, acknowledged hero actions, open adjust panel.
-  const probeEdit=new Set(),heroAck=new Set(),manualOpen=new Set();let adjustOpen=false;
+  const probeEdit=new Set(),heroAck=new Set(),manualOpen=new Set();let adjustOpen=false,undoAsk='';
   let meta={active:false,stage:'select',created:''},screen='home',recipeSearch='',legacyFrom='home',legacyTab='',legacyReturn='',legacyReturnScroll=0,showAllTasks=false,recipeFilter='all';
   try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved&&typeof saved==='object'&&saved.version===1){meta={active:saved.active===true,stage:['select','setup','prep','live','finished'].includes(saved.stage)?saved.stage:'select',created:String(saved.created||'')}}}catch(e){}
   /* v5.5: optional field `view` in the existing session metadata (bbq-v5-session-v1): last screen, legacy tab, return target,
@@ -473,6 +473,22 @@ window.initBBQV5=function(b){
     if(!hasProbe(d)&&d.phase==='cooking'&&b.hasLiveBridge&&b.hasLiveBridge())return '<p class="v5-dc-auto">Geen thermometer gekoppeld · '+action('kiezen','probe-edit:'+id,'subtle v5-linkbtn')+'</p>';
     return '';
   }
+  /* v5.22: de fase waar een dish vandaan kwam, afgeleid uit de bewaarde tijden (werkt ook na herladen of op een ander apparaat). */
+  function previousPhase(d){
+    const started=Number(d.startedAt)>0?'cooking':'waiting';
+    if(d.phase==='cooking')return 'waiting';
+    if(d.phase==='resting')return started;
+    if(d.phase==='done')return Number(d.restAt)>0?'resting':started;
+    return null;
+  }
+  // Terug naar 'nog niet begonnen' wist de starttijd en metingen: dat vraagt eerst een bevestiging op de kaart.
+  function undoRow(d){
+    const to=previousPhase(d);if(!to)return '';
+    if(undoAsk===String(d.id))return '<div class="v5-dc-panel" role="alertdialog" aria-label="Terugdraaien bevestigen"><p>Terug naar ‘Nog niet begonnen’? De starttijd en ingevoerde metingen van dit gerecht worden gewist.</p>'+
+      '<div class="v5-row">'+action('Ja, terugdraaien','undo-confirm:'+d.id,'subtle v5-emph')+action('Annuleren','undo-cancel','subtle')+'</div></div>';
+    const name={waiting:'Nog niet begonnen',cooking:'Op de BBQ',resting:'Rusten'}[to];
+    return '<div class="v5-dc-undo">'+action('↺ Terug naar ‘'+name+'’','undo:'+d.id,'subtle v5-linkbtn')+'</div>';
+  }
   function dishCard(d){
     const phaseLabel={waiting:'Nog niet begonnen',cooking:'Op de BBQ',resting:'Rusten',done:'Gereed'}[d.phase]||'Nog niet begonnen';
     const phaseNext=d.phase==='waiting'?'cooking':d.phase==='cooking'?(Number(d.rest)>0?'resting':'done'):d.phase==='resting'?'done':null;
@@ -490,7 +506,7 @@ window.initBBQV5=function(b){
       '<div data-v5-slot="manual">'+slots.manual+'</div>'+
       '<div data-v5-manual-panel="'+escape(d.id)+'">'+(manualOpen.has(String(d.id))?manualPanel(d):'')+'</div>'+
       '<div class="v5-dc-actions">'+(phaseNext?action(nextName[phaseNext],'phase:'+d.id+':'+phaseNext,'subtle v5-emph'):'')+
-      action('Details ›','dish:'+d.id,'subtle')+'</div></section>';
+      action('Details ›','dish:'+d.id,'subtle')+'</div>'+undoRow(d)+'</section>';
   }
   function refreshLiveMeater(){
     if(screen!=='live'||document.body.classList.contains('v5-legacy')||document.hidden)return;
@@ -1255,7 +1271,14 @@ window.initBBQV5=function(b){
     if(act==='planning'){legacy('planning');return}
     if(act==='recipe-in-live'){openDish(heroDish());return}
     if(act.startsWith('dish:')){openDish(act.slice(5));return}
-    if(act.startsWith('phase:')){const [,id,phase]=act.split(':'),d=dishes().find(d=>String(d.id)===id);if(d&&['cooking','resting','done'].includes(phase)){setPhase(d,phase);commit();render()}return}
+    if(act.startsWith('phase:')){const [,id,phase]=act.split(':'),d=dishes().find(d=>String(d.id)===id);if(d&&['cooking','resting','done'].includes(phase)){undoAsk='';setPhase(d,phase);commit();render()}return}
+    if(act.startsWith('undo:')||act.startsWith('undo-confirm:')){
+      const id=act.slice(act.indexOf(':')+1),d=dishes().find(d=>String(d.id)===id),to=d&&previousPhase(d);
+      if(!to)return;
+      if(to==='waiting'&&act.startsWith('undo:')){undoAsk=id;render();return}
+      undoAsk='';b.stepBack(d,to);commit();render();return;
+    }
+    if(act==='undo-cancel'){undoAsk='';render();return}
     if(act.startsWith('done:')){const id=act.slice(5);toggleDone(id,!(state().v46Done||{})[id]);return}
   }
   /* v5.8: open/close the input panel of one dish card. Only that panel container is written; the card, the Live DOM and the timers stay as they are. */

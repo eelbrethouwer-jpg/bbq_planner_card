@@ -1,5 +1,12 @@
 # PROJECT_STATUS — BBQ Planner
 <!-- pitmaster-herstel -->
+## 2 januari 2027 — releasevoorstel v5.22.0: weer bewaren en een tik terugdraaien
+- **Gebouwd:** sinds release v5.20.2 (`c5e5901`) staan PR #86 (v5.21.0, buitentemperatuur en wind bij de bereiding) en PR #90 (v5.22.0, **↺ Terug naar …** op Live) op `main` @ `311cd00dcce62173475b37196a6e6f2a8bd6b5ab`, beide gemerged op 2 januari 2027. v5.21.0 is niet apart gepubliceerd.
+- **Getest:** PR #90: lokaal de CI-controles en browsersuite 24/24 in Chromium, GitHub CI groen, ook `mobile-browser` (volgens de PR-tekst). PR #86: `tests/v5210-weer.mjs` met nagebootste Home Assistant; WebKit lokaal alleen die test.
+- **Niet getest:** echte iPhone/PWA, echte Home Assistant, echte MEATER, synchronisatie tussen twee echte apparaten. Geen review door de regisseur.
+- **Release:** akkoord van de eigenaar op 2 januari 2027 (cockpit, "Merge en release"); `RELEASE_v5.22.0.md` bevat de goedkeuringsregel, mergen van dit releasevoorstel publiceert. Publicatie nog niet geverifieerd.
+- **Aandachtspunt (niet opgelost):** `cleanReview` in `dist/bbq_planner_card.js` maakt van een lege eindkern of meting `0`, waardoor een bereiding zonder eindkern na synchroniseren dubbel in de historie komt. Aparte herstelopdracht aangeraden.
+
 ## 1 januari 2027 — releasevoorstel v5.20.2: uitloop schuift door
 - **Gebouwd:** verwachte start- en serveertijd van een wachtend gerecht op dezelfde kamado schuiven mee met uitloop (PR #87, gemerged op 1 januari 2027, `main` @ `ebd002e4e034df96bab868de775a81267b393c5f`). Sinds release v5.20.1 (`ddfbfab`) is dit de enige PR. Alleen weergave; geen wijziging van opslag, engine of MEATER/HA-koppeling.
 - **Getest:** CI op PR HEAD `bbe09af` groen (HACS, JavaScript/PWA, DOM, mobiele browser, versies), inclusief de nieuwe `tests/v5202-uitloop-doorschuiven.mjs`, met nagebootste gegevens.

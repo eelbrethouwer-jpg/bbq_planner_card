@@ -1,6 +1,18 @@
 # Changelog
 
-> Actueel gepubliceerd: [v5.20.1](https://github.com/eelbrethouwer-jpg/bbq_planner_card/releases/tag/v5.20.1) (25 december 2026). Een open PR is nog geen gepubliceerde versie.
+> Actueel gepubliceerd: [v5.20.2](https://github.com/eelbrethouwer-jpg/bbq_planner_card/releases/tag/v5.20.2) (1 januari 2027). Een open PR is nog geen gepubliceerde versie.
+
+## v5.22.0 — Een verkeerde tik terugdraaien
+- Op Live heeft elke begonnen gerechtkaart **↺ Terug naar …** (PR #90). Terug naar de BBQ of naar rusten houdt starttijd en kernmetingen, ook via **Planning aanpassen**; terug naar **Nog niet begonnen** wist die en vraagt eerst om bevestiging.
+- Geen nieuwe opslagsleutels of velden; engine en MEATER/HA-koppeling ongewijzigd.
+- Tests: nieuw `tests/v5220-terugdraaien.mjs` (in `tests/run-browser-suite.mjs`), met fixtures. CI op de PR groen. Niet getest op echte iPhone, Home Assistant, MEATER of tussen twee apparaten.
+
+## v5.21.0 — Weer bij de bereiding
+- Een bereiding in Home Assistant bewaart buitentemperatuur en wind uit een `weather.*`-entiteit (kaartoptie `weather_entity`) en toont die bij eerdere bereidingen en reviews (PR #86). Tijden en schattingen veranderen niet.
+- Nieuwe optionele velden `weather` op review en gerecht; nieuw HA-document `bbq_planner_weather_v1`. Oude gegevens blijven geldig.
+- Tests: nieuw `tests/v5210-weer.mjs` (in `tests/run-browser-suite.mjs`), met nagebootste Home Assistant. Niet getest op echte iPhone, Home Assistant of MEATER.
+- Bekende, al bestaande fout: een bereiding zonder eindkern kan na synchroniseren dubbel in de historie staan (eindkern 0 °C).
+- Niet apart gepubliceerd; zit in release v5.22.0.
 
 ## v5.20.2 — Uitloop schuift door naar het volgende gerecht
 - Loopt een gerecht uit, dan schuiven de verwachte start- en serveertijd van het gerecht dat op dezelfde kamado wacht mee (PR #87, `dist/bbq-v5.js`). Tijdlijn, takenregels, **Samen serveren** en het planningsvoorstel rekenen daarmee; dit heft de beperking van v5.19.0 op.
